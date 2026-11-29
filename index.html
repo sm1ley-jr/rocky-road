@@ -278,6 +278,11 @@
         <div id="passMatrixBox"></div>
       </div>
     </div>
+    <div class="section-title">3D Shot Origin &amp; Trajectory Model (Drag to Rotate)</div>
+    <div class="grid-4" id="originKpis" style="grid-template-columns: repeat(3, 1fr);"></div>
+    <div class="card canvas-box" style="margin-bottom:14px;">
+      <canvas id="shot3dCanvas" width="900" height="440" style="cursor:grab;"></canvas>
+    </div>
     <div class="section-title">Top Offensive Links</div>
     <div class="card table-wrap" id="chemLinksTable"></div>
   </section>
@@ -365,7 +370,8 @@ const EXPLORER_STATS = [
   "Kickoff Goals","Buzzer-Beaters"
 ];
 
-let DATA = { meta: { team_name: "Rocky Road", players: ["Smiley JR","ItzDeRose","ItzRubes","Other"], colors: {} }, matches: [], goals: [], touches: [] };
+let DATA = { meta: { team_name: "Rocky Road", players: ["Smiley JR","ItzDeRose","ItzRubes","Other"], colors: {} }, matches: [], goals: [], touches: [], crossbars: [] };
+let cam3d = { yaw: -0.68, pitch: 0.42, dragging: false, lastX: 0, lastY: 0, shots: [] };
 let state = { tf: "all", mode: "All Modes", activePlayers: new Set(), hmMode: "regions", explorerStat: EXPLORER_STATS[0] };
 const charts = {};
 
@@ -398,9 +404,11 @@ function daysAgoISO(n) {
 
 function computeImpact(p) {
   const gp = Math.max(1, p.gp);
-  const raw = (p.g/gp)*11 + (p.a/gp)*8 + (p.sv/gp)*7 + (p.sh/gp)*2 + (p.demos/gp)*3 + (p.epic_sv/gp)*3.5 + (p.score/gp)*0.03 + (p.w/gp)*14;
+  const raw = (p.g/gp)*11 + (p.a/gp)*8 + (p.sv/gp)*7 + (p.sh/gp)*2 + (p.demos/gp)*3 + (p.epic_sv/gp)*3.5 + (p.score/gp)*0.03;
   if (raw <= 0) return 0;
-  return Math.round(Math.min(99.9, 100 * (1 - Math.exp(-raw / 68))) * 10) / 10;
+  const base = 100 * (1 - Math.exp(-raw / 56));
+  const wrMult = 0.55 + 0.60 * (p.w / gp);
+  return Math.round(Math.min(99.9, base * wrMult) * 10) / 10;
 }
 
 function aggregatePlayers(rows, names) {
@@ -837,6 +845,36 @@ function renderChemistry(selNames, selLower) {
     box.innerHTML = html;
   }
 
+  // Overlay Crossbar Heartbreak X markers onto Goal Net Hit Map
+  const cbs = filterByTimeMode(DATA.crossbars || [], "date_str", "gamemode", false)
+    .filter(cb => activeSet.has((cb.player_name||"").toLowerCase()));
+  for (const cb of cbs) {
+    const rx = +(cb.pos_x||0), ry = +(cb.pos_y||0), rz = +(cb.pos_z||0);
+    const xn = Math.max(-GOAL_HALF_W-35, Math.min(GOAL_HALF_W+35, ry > 0 ? -rx : rx));
+    const zn = Math.max(12, Math.min(GOAL_H+35, rz));
+    const cx = toCx(xn), cy = toCy(zn), sz = 7;
+    ctx.strokeStyle = pColor(cb.player_name);
+    ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(cx-sz, cy-sz); ctx.lineTo(cx+sz, cy+sz); ctx.moveTo(cx+sz, cy-sz); ctx.lineTo(cx-sz, cy+sz); ctx.stroke();
+    ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(cx-sz, cy-sz); ctx.lineTo(cx+sz, cy+sz); ctx.moveTo(cx+sz, cy-sz); ctx.lineTo(cx-sz, cy+sz); ctx.stroke();
+  }
+
+  const attempts = squadShots.length + cbs.length;
+  const hbPct = attempts ? (cbs.length / attempts * 100).toFixed(1) : "--";
+  const validOrigins = squadShots.filter(g => +(g.shot_distance_m||0) > 0);
+  const avgDist = validOrigins.length ? (validOrigins.reduce((s,g) => s + +g.shot_distance_m, 0) / validOrigins.length).toFixed(1) : "--";
+  const longest = validOrigins.length ? [...validOrigins].sort((a,b) => (+b.shot_distance_m) - (+a.shot_distance_m))[0] : null;
+
+  makeKpis("originKpis", [
+    { title: "Avg Shot Distance", val: validOrigins.length ? `${avgDist} m` : "--", sub: validOrigins.length ? `Across ${validOrigins.length} tracked shots` : "Score goals in v2.17+", color: "var(--blue)" },
+    { title: "Longest Snipe", val: longest ? `${(+longest.shot_distance_m).toFixed(1)} m` : "--", valColor: longest ? pColor(longest.scorer) : null, sub: longest ? `${longest.scorer} on ${longest.arena}` : "No shot origins yet", color: "var(--green)" },
+    { title: "Crossbar Heartbreak %", val: attempts ? `${hbPct}%` : "--", sub: attempts ? `${cbs.length} crossbar hits / ${attempts} net-frame shots` : "No crossbar hits logged yet", color: "var(--red)" }
+  ]);
+
+  cam3d.shots = validOrigins;
+  draw3DShotOrigins();
+
   makeTable("chemLinksTable",
     ["Rank","Connection (Assister → Scorer)","Assisted Goals","Avg Goal Speed"],
     ranked.map(([k, cnt], i) => {
@@ -845,6 +883,70 @@ function renderChemistry(selNames, selLower) {
       return [`#${i+1}`, `${a} → ${s}`, cnt, spds.length ? `${mphToKmh(spds.reduce((x,y)=>x+y,0)/spds.length).toFixed(1)} KM/H` : "-"];
     })
   );
+}
+
+function draw3DShotOrigins() {
+  const canvas = document.getElementById("shot3dCanvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#0b1220";
+  ctx.fillRect(0, 0, W, H);
+
+  const cosY = Math.cos(cam3d.yaw), sinY = Math.sin(cam3d.yaw);
+  const cosP = Math.cos(cam3d.pitch), sinP = Math.sin(cam3d.pitch);
+  const proj = (x, y, z) => {
+    // Rotate around Z (yaw), then X (pitch)
+    const x1 = x * cosY - y * sinY;
+    const y1 = x * sinY + y * cosY;
+    const y2 = y1 * cosP - (z - 5) * sinP;
+    const z2 = y1 * sinP + (z - 5) * cosP;
+    const dist = 145;
+    const scale = 640 / (dist - y2);
+    return [W / 2 + x1 * scale, H / 2 + 25 - z2 * scale];
+  };
+  const line3d = (a, b, col, lw=1.4, alpha=1) => {
+    const p1 = proj(...a), p2 = proj(...b);
+    ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = col; ctx.lineWidth = lw;
+    ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.stroke(); ctx.restore();
+  };
+
+  const FW = 40.96, FL = 51.20, GH = 6.43, GW = 8.93;
+  // Pitch floor outline & midfield
+  const corners = [[-FW,-FL,0],[FW,-FL,0],[FW,FL,0],[-FW,FL,0]];
+  for (let i = 0; i < 4; i++) line3d(corners[i], corners[(i+1)%4], "#334155", 1.5);
+  line3d([-FW,0,0], [FW,0,0], "#1e293b", 1.2);
+  // Attacking goal frame at +FL
+  line3d([-GW,FL,0], [-GW,FL,GH], "#22c55e", 3);
+  line3d([-GW,FL,GH], [GW,FL,GH], "#22c55e", 3);
+  line3d([GW,FL,GH], [GW,FL,0], "#22c55e", 3);
+  line3d([-GW,FL+4,0], [-GW,FL+4,GH], "#22c55e", 1, 0.45);
+  line3d([-GW,FL+4,GH], [GW,FL+4,GH], "#22c55e", 1, 0.45);
+  line3d([GW,FL+4,GH], [GW,FL+4,0], "#22c55e", 1, 0.45);
+  line3d([-GW,FL,GH], [-GW,FL+4,GH], "#22c55e", 1, 0.45);
+  line3d([GW,FL,GH], [GW,FL+4,GH], "#22c55e", 1, 0.45);
+
+  if (!cam3d.shots.length) {
+    ctx.fillStyle = "#94a3b8"; ctx.font = "600 14px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText("Play matches on v2.17+ to populate 3D Shot Origins & Trajectories", W/2, H/2);
+    return;
+  }
+
+  for (const g of cam3d.shots) {
+    const col = pColor(g.scorer);
+    const flip = +(g.impact_y||0) < 0 ? -1 : 1;
+    const ox = +(g.origin_x||0) * flip / 100;
+    const oy = +(g.origin_y||0) * flip / 100;
+    const oz = Math.max(0.2, +(g.origin_z||0) / 100);
+    const ix = +(g.impact_x||0) * flip / 100;
+    const iz = Math.max(0.2, Math.min(GH, +(g.impact_z||0) / 100));
+    line3d([ox, oy, oz], [ix, FL, iz], col, 2.0, 0.78);
+    const [px, py] = proj(ox, oy, oz);
+    ctx.beginPath(); ctx.arc(px, py, 4.5, 0, Math.PI*2);
+    ctx.fillStyle = col; ctx.fill();
+    ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = 1; ctx.stroke();
+  }
 }
 
 function renderHeatmap(selNames, selLower) {
@@ -1290,6 +1392,17 @@ document.getElementById("localFileInput").addEventListener("change", e => {
     catch { alert("Invalid stats.json file."); }
   };
   reader.readAsText(file);
+});
+
+const c3d = document.getElementById("shot3dCanvas");
+c3d.addEventListener("mousedown", e => { cam3d.dragging = true; cam3d.lastX = e.clientX; cam3d.lastY = e.clientY; c3d.style.cursor = "grabbing"; });
+window.addEventListener("mouseup", () => { cam3d.dragging = false; if (c3d) c3d.style.cursor = "grab"; });
+window.addEventListener("mousemove", e => {
+  if (!cam3d.dragging) return;
+  cam3d.yaw += (e.clientX - cam3d.lastX) * 0.008;
+  cam3d.pitch = Math.max(0.08, Math.min(1.35, cam3d.pitch + (e.clientY - cam3d.lastY) * 0.008));
+  cam3d.lastX = e.clientX; cam3d.lastY = e.clientY;
+  draw3DShotOrigins();
 });
 
 fetchStats();
