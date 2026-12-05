@@ -205,6 +205,7 @@
   <div class="filters">
     <div class="filter-group">
       <div class="seg" id="timeSeg">
+        <button data-tf="session">Last Session</button>
         <button data-tf="today">Today</button>
         <button data-tf="7d">Last 7 Days</button>
         <button data-tf="all" class="active">All Time</button>
@@ -239,12 +240,15 @@
     <div class="grid-4" id="ovKpis"></div>
     <div class="grid-2">
       <div class="card"><div class="kpi-title" style="color:var(--green)">Win / Loss Ratio</div><div class="chart-wrap"><canvas id="cWinPie"></canvas></div></div>
+      <div class="card"><div class="kpi-title" style="color:var(--teal)">Avg Points / Game by Player</div><div class="chart-wrap"><canvas id="cPts"></canvas></div></div>
       <div class="card"><div class="kpi-title" style="color:var(--blue)">Goals by Player</div><div class="chart-wrap"><canvas id="cGoals"></canvas></div></div>
       <div class="card"><div class="kpi-title" style="color:var(--purple)">Assists by Player</div><div class="chart-wrap"><canvas id="cAssists"></canvas></div></div>
       <div class="card"><div class="kpi-title" style="color:var(--amber)">Saves by Player</div><div class="chart-wrap"><canvas id="cSaves"></canvas></div></div>
     </div>
     <div class="section-title">Teammate Impact &amp; Core Stats</div>
     <div class="card table-wrap" id="ovPlayerTable"></div>
+    <div class="section-title">Wins vs. Losses Splits (Empty Stats Check)</div>
+    <div class="card table-wrap" id="ovSplitsTable"></div>
     <div class="section-title">Daily Record &amp; Totals</div>
     <div class="card table-wrap" id="ovDailyTable"></div>
   </section>
@@ -309,6 +313,8 @@
         <div class="chart-wrap-tall" style="height:420px;"><canvas id="cTouchHeight"></canvas></div>
       </div>
     </div>
+    <div class="section-title">Playstyle Role Tags (Wall Play / Corner Grinding / Goalie Box)</div>
+    <div class="card table-wrap" id="hmRolesTable" style="margin-bottom:14px;"></div>
     <div class="section-title">Field Positioning &amp; Aerial Breakdown</div>
     <div class="card table-wrap" id="hmTable"></div>
   </section>
@@ -367,7 +373,7 @@ const EXPLORER_STATS = [
   "Avg Goal Speed (KM/H)","Avg Hit Power (KM/H)","Epic Saves","First Touches","Aerial Goals",
   "Exterminations","MVPs","Hat Tricks","Playmakers","Saviors","Centers","Clears","Long Goals",
   "Pool Shots","Bicycle Goals","Turtle Goals","Backwards Goals","Low Fives","High Fives",
-  "Kickoff Goals","Buzzer-Beaters"
+  "Kickoff Goals","Buzzer-Beaters","Own Goals"
 ];
 
 let DATA = { meta: { team_name: "Rocky Road", players: ["Smiley JR","ItzDeRose","ItzRubes","Other"], colors: {} }, matches: [], goals: [], touches: [], crossbars: [] };
@@ -420,7 +426,7 @@ function aggregatePlayers(rows, names) {
       epic_sv:0, first_t:0, aerial_g:0, exterm:0, team_goals_sum:0, ot_g:0, gwg:0,
       ot_w:0, ot_l:0, one_w:0, one_l:0, hat_tricks:0, playmakers:0, saviors:0, mvps:0,
       clears:0, centers:0, long_goals:0, pool_shots:0, bicycle_goals:0, turtle_goals:0,
-      backwards_goals:0, low_fives:0, high_fives:0, kickoff_goals:0, buzzer_beaters:0
+      backwards_goals:0, low_fives:0, high_fives:0, kickoff_goals:0, buzzer_beaters:0, own_goals:0
     };
   }
   for (const r of rows) {
@@ -439,7 +445,7 @@ function aggregatePlayers(rows, names) {
     p.aerial_g += +(r.aerial_goals||0); p.exterm += +(r.exterminations||0);
     p.team_goals_sum += Math.max(+(r.team_goals||0), +(r.goals||0));
     p.ot_g += +(r.ot_goals||0); p.gwg += +(r.game_winning_goals||0);
-    for (const mk of ["hat_tricks","playmakers","saviors","mvps","clears","centers","long_goals","pool_shots","bicycle_goals","turtle_goals","backwards_goals","low_fives","high_fives","kickoff_goals","buzzer_beaters"]) {
+    for (const mk of ["hat_tricks","playmakers","saviors","mvps","clears","centers","long_goals","pool_shots","bicycle_goals","turtle_goals","backwards_goals","low_fives","high_fives","kickoff_goals","buzzer_beaters","own_goals"]) {
       p[mk] += +(r[mk]||0);
     }
     if (r.overtime) { if (win) p.ot_w++; else p.ot_l++; }
@@ -484,21 +490,33 @@ function extractStat(p, s) {
     case "Aerial Goals": return [p.aerial_g, String(p.aerial_g)];
     case "Exterminations": return [p.exterm, String(p.exterm)];
     default: {
-      const m = {"MVPs":"mvps","Hat Tricks":"hat_tricks","Playmakers":"playmakers","Saviors":"saviors","Centers":"centers","Clears":"clears","Long Goals":"long_goals","Pool Shots":"pool_shots","Bicycle Goals":"bicycle_goals","Turtle Goals":"turtle_goals","Backwards Goals":"backwards_goals","Low Fives":"low_fives","High Fives":"high_fives","Kickoff Goals":"kickoff_goals","Buzzer-Beaters":"buzzer_beaters"};
+      const m = {"MVPs":"mvps","Hat Tricks":"hat_tricks","Playmakers":"playmakers","Saviors":"saviors","Centers":"centers","Clears":"clears","Long Goals":"long_goals","Pool Shots":"pool_shots","Bicycle Goals":"bicycle_goals","Turtle Goals":"turtle_goals","Backwards Goals":"backwards_goals","Low Fives":"low_fives","High Fives":"high_fives","Kickoff Goals":"kickoff_goals","Buzzer-Beaters":"buzzer_beaters","Own Goals":"own_goals"};
       const v = p[m[s]] || 0;
       return [v, String(v)];
     }
   }
 }
 
+function getSessionStart() {
+  return (DATA.meta && DATA.meta.session_started_at) || "";
+}
 function filterByTimeMode(items, dateKey="date_str", modeKey="gamemode", ignoreTime=false) {
-  const today = todayISO(), wAgo = daysAgoISO(6);
+  const today = todayISO(), wAgo = daysAgoISO(6), sessStart = getSessionStart();
   return items.filter(it => {
     if (state.mode !== "All Modes" && it[modeKey] !== state.mode) return false;
     if (!ignoreTime) {
-      const d = it[dateKey] || "";
-      if (state.tf === "today" && d !== today) return false;
-      if (state.tf === "7d" && d < wAgo) return false;
+      if (state.tf === "session") {
+        if (sessStart) {
+          const ts = it.timestamp || (it[dateKey] ? it[dateKey] + " 23:59:59" : "");
+          if (ts < sessStart) return false;
+        } else {
+          if ((it[dateKey] || "") !== today) return false;
+        }
+      } else {
+        const d = it[dateKey] || "";
+        if (state.tf === "today" && d !== today) return false;
+        if (state.tf === "7d" && d < wAgo) return false;
+      }
     }
     return true;
   });
@@ -619,6 +637,7 @@ function renderAll() {
 
   const pNames = pList.map(p => p.name);
   const pCols = pNames.map(pColor);
+  drawChart("cPts", barConfig(pNames, pList.map(p => p.gp ? Math.round(p.score / p.gp) : 0), pCols));
   drawChart("cGoals", barConfig(pNames, pList.map(p => p.g), pCols));
   drawChart("cAssists", barConfig(pNames, pList.map(p => p.a), pCols));
   drawChart("cSaves", barConfig(pNames, pList.map(p => p.sv), pCols));
@@ -637,6 +656,32 @@ function renderAll() {
       ];
     })
   );
+
+  // Wins vs. Losses Splits ("Empty Stats" Check)
+  const winRows = filteredRows.filter(r => r.result === "Win");
+  const lossRows = filteredRows.filter(r => r.result === "Loss");
+  const pWinMap = Object.fromEntries(aggregatePlayers(winRows, selNames).map(p => [p.name, p]));
+  const pLossMap = Object.fromEntries(aggregatePlayers(lossRows, selNames).map(p => [p.name, p]));
+  const splitRows = [];
+  for (const p of pSorted) {
+    const pw = pWinMap[p.name] || { gp:0, score:0, g:0, a:0, sv:0, sh:0, demos:0 };
+    const pl = pLossMap[p.name] || { gp:0, score:0, g:0, a:0, sv:0, sh:0, demos:0 };
+    const fmt = (obj) => {
+      if (!obj.gp) return ["0", "-", "-", "-", "-", "-"];
+      return [
+        String(obj.gp),
+        String(Math.round(obj.score / obj.gp)),
+        (obj.g / obj.gp).toFixed(2),
+        (obj.a / obj.gp).toFixed(2),
+        (obj.sv / obj.gp).toFixed(2),
+        obj.sh ? Math.round(obj.g / obj.sh * 100) + "%" : "-"
+      ];
+    };
+    const wArr = fmt(pw), lArr = fmt(pl);
+    splitRows.push([p.name, "WIN", ...wArr]);
+    splitRows.push([p.name, "LOSS", ...lArr]);
+  }
+  makeTable("ovSplitsTable", ["Player","Split","GP","Avg Pts","Goals/G","Assists/G","Saves/G","Shot%"], splitRows);
 
   // Daily breakdown
   const byDay = {};
@@ -950,12 +995,13 @@ function draw3DShotOrigins() {
 }
 
 function renderHeatmap(selNames, selLower) {
-  const today = todayISO(), wAgo = daysAgoISO(6);
+  const today = todayISO(), wAgo = daysAgoISO(6), sessDate = (getSessionStart() || "").slice(0, 10);
   // Touch tuple: [player_name, team_num, x, y, z, power_uu, date_str, gamemode]
   const touches = (DATA.touches || []).filter(t => {
     if (!selLower.has((t[0]||"").toLowerCase())) return false;
     if (state.mode !== "All Modes" && t[7] !== state.mode) return false;
     const d = t[6] || "";
+    if (state.tf === "session" && d < (sessDate || today)) return false;
     if (state.tf === "today" && d !== today) return false;
     if (state.tf === "7d" && d < wAgo) return false;
     return true;
@@ -964,7 +1010,7 @@ function renderHeatmap(selNames, selLower) {
   const activeNames = selNames.filter(n => n !== "Other" || touches.some(t => t[0] === "Other"));
   const FIELD_W = 4096, FIELD_L = 5120, THIRD_Y = 1707;
   const pData = {};
-  for (const n of activeNames) pData[n] = { pts: [], zs: [], pwrs: [], off:0, mid:0, def:0, air:0 };
+  for (const n of activeNames) pData[n] = { pts: [], zs: [], pwrs: [], off:0, mid:0, def:0, air:0, wall:0, corner:0, goalie:0 };
   let totOff = 0, totMid = 0, totDef = 0;
 
   for (const t of touches) {
@@ -977,6 +1023,9 @@ function renderHeatmap(selNames, selLower) {
     else if (ny <= -THIRD_Y) { d.def++; totDef++; }
     else { d.mid++; totMid++; }
     if (rz >= 300) d.air++;
+    if (Math.abs(nx) >= 3700 || (Math.abs(nx) >= 3300 && rz >= 550)) d.wall++;
+    if (Math.abs(nx) >= 2500 && Math.abs(ny) >= 3400) d.corner++;
+    if (ny <= -3500 && Math.abs(nx) <= 1600) d.goalie++;
   }
 
   const totalT = touches.length;
@@ -1134,6 +1183,22 @@ function renderHeatmap(selNames, selLower) {
     activeNames.map(pColor)
   ));
 
+  makeTable("hmRolesTable",
+    ["Player","Primary Role Tag","Wall Play %","Corner Grinding %","Goalie Box %","Aerial %"],
+    activeNames.map(n => {
+      const d = pData[n], c = d.zs.length;
+      if (!c) return [n, "No data", "-", "-", "-", "-"];
+      const wP = d.wall/c*100, cP = d.corner/c*100, gP = d.goalie/c*100, aP = d.air/c*100, oP = d.off/c*100;
+      let role = "All-Rounder";
+      if (gP >= 14) role = "Last-Man / Goalie";
+      else if (wP >= 15) role = "Wall Rat";
+      else if (cP >= 16) role = "Corner Grinder";
+      else if (aP >= 25) role = "Aerial Specialist";
+      else if (oP >= 40) role = "Aggressive Striker";
+      return [n, role, `${wP.toFixed(1)}%`, `${cP.toFixed(1)}%`, `${gP.toFixed(1)}%`, `${aP.toFixed(1)}%`];
+    })
+  );
+
   makeTable("hmTable",
     ["Player","Touches","Offense %","Midfield %","Defense %","Avg Height","Aerial % (>=3m)","Avg Hit Power"],
     activeNames.map(n => {
@@ -1220,7 +1285,7 @@ function renderTrophies(pList) {
     ["high_fives","High Fives","var(--amber)"],["low_fives","Low Fives","var(--blue)"],
     ["turtle_goals","Turtle Goals","var(--green)"],["bicycle_goals","Bicycle Goals","var(--purple)"],
     ["backwards_goals","Backwards Goals","var(--teal)"],["pool_shots","Pool Shots","var(--red)"],
-    ["long_goals","Long Goals","var(--blue)"],["hat_tricks","Hat Tricks","var(--amber)"]
+    ["long_goals","Long Goals","var(--blue)"],["own_goals","Own Goals (Shame)","var(--red)"]
   ];
   makeKpis("medalCards", mDefs.map(([k, title, color]) => {
     const tot = pList.reduce((s,p) => s + (p[k]||0), 0);
@@ -1236,8 +1301,8 @@ function renderTrophies(pList) {
   drawChart("cClears", barConfig(names, pList.map(p => p.clears), cols));
 
   makeTable("trophyTable",
-    ["Player","MVPs","HatTrick","Playmkr","Savior","Centers","Clears","LongG","Pool","Bike","Turtle","BackG","Low5","High5"],
-    pList.map(p => [p.name, p.mvps, p.hat_tricks, p.playmakers, p.saviors, p.centers, p.clears, p.long_goals, p.pool_shots, p.bicycle_goals, p.turtle_goals, p.backwards_goals, p.low_fives, p.high_fives])
+    ["Player","MVPs","HatTrick","Playmkr","Savior","Centers","Clears","LongG","Pool","Bike","Turtle","BackG","Low5","High5","OwnG"],
+    pList.map(p => [p.name, p.mvps, p.hat_tricks, p.playmakers, p.saviors, p.centers, p.clears, p.long_goals, p.pool_shots, p.bicycle_goals, p.turtle_goals, p.backwards_goals, p.low_fives, p.high_fives, p.own_goals])
   );
 }
 
