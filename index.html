@@ -2163,9 +2163,11 @@ function renderPositioning(pList) {
   // Ballchasing Team Stats Overview (Tug-of-War) + Possession & Pressure Pies
   const ov = DATA.team_overview;
   const tugBox = document.getElementById("bcTugBars");
-  if (ov && ov.team0 && ov.team1 && tugBox) {
-    document.getElementById("bcOvMeta").textContent = `${ov.arena || "Arena"} • ${ov.recorded_at || ""}`;
-    const t0 = ov.team0, t1 = ov.team1;
+  const rrSide = ov && (ov.rocky_road || ov.team0);
+  const oppSide = ov && (ov.opps || ov.team1);
+  if (ov && rrSide && oppSide && tugBox) {
+    document.getElementById("bcOvMeta").textContent = `${ov.arena || "Arena"} • ${ov.recorded_at || ""} • Rocky Road vs. Opps`;
+    const t0 = rrSide, t1 = oppSide;
     const rows = [
       ["Possession %", `${t0.poss_pct}%`, `${t1.poss_pct}%`, t0.poss_pct, t1.poss_pct],
       ["Pressure (Opp Half)", `${t0.pressure_pct}%`, `${t1.pressure_pct}%`, t0.pressure_pct, t1.pressure_pct],
@@ -2192,7 +2194,7 @@ function renderPositioning(pList) {
     drawChart("cBcPossPie", {
       type: "pie",
       data: {
-        labels: [`Team 0 (${t0.poss_pct}% • ${t0.poss_sec}s)`, `Team 1 (${t1.poss_pct}% • ${t1.poss_sec}s)`],
+        labels: [`Rocky Road (${t0.poss_pct}% • ${t0.poss_sec}s)`, `Opps (${t1.poss_pct}% • ${t1.poss_sec}s)`],
         datasets: [{ data: [t0.poss_sec, t1.poss_sec], backgroundColor: ["#38bdf8", "#f97316"], borderColor: "#111827", borderWidth: 2 }]
       },
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { color: "#e2e8f0", font: { weight: "700" } } } } }
@@ -2200,7 +2202,7 @@ function renderPositioning(pList) {
     drawChart("cBcPressPie", {
       type: "pie",
       data: {
-        labels: [`Team 0 Opp-Half (${t0.pressure_pct}% • ${t0.opp_half_sec}s)`, `Team 1 Opp-Half (${t1.pressure_pct}% • ${t1.opp_half_sec}s)`],
+        labels: [`Rocky Road Opp-Half (${t0.pressure_pct}% • ${t0.opp_half_sec}s)`, `Opps Opp-Half (${t1.pressure_pct}% • ${t1.opp_half_sec}s)`],
         datasets: [{ data: [t0.opp_half_sec, t1.opp_half_sec], backgroundColor: ["#38bdf8", "#f97316"], borderColor: "#111827", borderWidth: 2 }]
       },
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { color: "#e2e8f0", font: { weight: "700" } } } } }
