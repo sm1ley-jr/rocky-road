@@ -291,7 +291,6 @@
     <button class="nav-item" data-tab="positioning">🧭 Positioning &amp; Replay</button>
     <button class="nav-item" data-tab="synergy">🤝 Synergy &amp; Momentum</button>
     <button class="nav-item" data-tab="tournaments">🏆 Tournaments</button>
-    <button class="nav-item" data-tab="spotify">🎵 Spotify Jamz</button>
     <button class="nav-item" data-tab="trophies">🏅 Trophy Case</button>
     <button class="nav-item" data-tab="records">📜 Records &amp; History</button>
   </nav>
@@ -527,6 +526,8 @@
     <!-- ═══ TAB 6: SYNERGY & MOMENTUM ═══ -->
     <section id="tab-synergy" class="tab-panel">
       <div class="grid-4" id="momKpis"></div>
+      <div class="section-hdr"><span>Forfeit Tracker (Mental Warfare)</span></div>
+      <div class="grid-4" id="ffKpis"></div>
       <div class="grid-2">
         <div class="card"><div class="kpi-title" style="color:var(--green)">Goals by Minute (Scored vs. Conceded)</div><div class="chart-wrap-tall"><canvas id="cMinGoals"></canvas></div></div>
         <div class="card"><div class="kpi-title" style="color:var(--blue)">Win Rate % by Squad Lineup</div><div class="chart-wrap-tall"><canvas id="cLineups"></canvas></div></div>
@@ -548,27 +549,6 @@
       </div>
       <div class="section-hdr"><span>Tournament Run History</span></div>
       <div class="card table-wrap" id="tournTable"></div>
-    </section>
-
-    <!-- ═══ TAB: SPOTIFY JAMZ ═══ -->
-    <section id="tab-spotify" class="tab-panel">
-      <div class="card" id="spotNowCard" style="margin-bottom:14px;border-color:rgba(34,197,94,0.45);background:linear-gradient(135deg, rgba(16,185,129,0.12), rgba(17,24,39,0.9));">
-        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
-          <div>
-            <div class="kpi-title" style="color:var(--green);">● NOW JAMMIN' ON SPOTIFY</div>
-            <div id="spotNowTitle" style="font-size:1.35rem;font-weight:900;color:#fff;margin-top:2px;">Nothing playing right now</div>
-            <div id="spotNowArtist" style="font-size:0.88rem;color:var(--muted);font-weight:600;">Play Spotify on PC while RL Overlay v3.5 is running to log your soundtrack.</div>
-          </div>
-          <div style="font-size:2rem;">🎧</div>
-        </div>
-      </div>
-      <div class="grid-4" id="spotKpis"></div>
-      <div class="card" style="margin-bottom:16px;">
-        <div class="kpi-title" style="color:var(--green);margin-bottom:8px;">Most Played Artists While Gaming</div>
-        <div class="chart-wrap"><canvas id="cSpotArtists"></canvas></div>
-      </div>
-      <div class="section-hdr"><span>Gaming Soundtrack Log (With Match Results)</span></div>
-      <div class="card table-wrap" id="spotifyTable"></div>
     </section>
 
     <!-- ═══ TAB 7: TROPHY CASE ═══ -->
@@ -841,6 +821,7 @@ function groupMatches(rows) {
       map[k] = {
         timestamp: r.timestamp, date_str: r.date_str, arena: r.arena, gamemode: r.gamemode,
         overtime: !!r.overtime, result: r.result, team_goals: +(r.team_goals||0), opp_goals: +(r.opp_goals||0),
+        forfeit_by: r.forfeit_by || "", end_clock_seconds: +(r.end_clock_seconds||0),
         players: []
       };
     }
@@ -1153,7 +1134,7 @@ function renderHub(pList, filteredRows, matches, squadGoals) {
   makeTable("hubLast5Table",
     ["Arena", "Mode", "Result", "Score", "Squad Line"],
     matches.slice(0, 5).map(m => [
-      m.arena, m.gamemode, `${m.result.toUpperCase()}${m.overtime ? " (OT)" : ""}`,
+      m.arena, m.gamemode, `${m.result.toUpperCase()}${m.overtime ? " (OT)" : (m.forfeit_by ? " (FF)" : "")}`,
       `${m.team_goals} - ${m.opp_goals}`,
       m.players.map(p => `${p.player_name}: ${p.goals}G ${p.assists}A ${p.saves}Sv`).join(" | ")
     ])
@@ -1261,7 +1242,6 @@ function renderAll() {
   renderPositioning(pList);
   renderSynergy(matches);
   renderTournaments(allTimeRows);
-  renderSpotify();
   renderTrophies(pList);
   renderRecords(allTimeRows, matches, pList);
 }
@@ -1737,6 +1717,24 @@ function renderSynergy(filteredMatches) {
     { title: "Kickoff Goals (<=7s)", val: String(koFor), sub: `${koFor} scored / ${koAg} allowed`, color: "var(--blue)" },
     { title: "Buzzer-Beaters (<=15s)", val: String(bzFor), sub: `${bzFor} scored / ${bzAg} allowed`, color: "var(--purple)" }
   ]);
+
+  // Forfeit Tracker KPIs
+  const oppFF = filteredMatches.filter(m => m.forfeit_by === "Opponent");
+  const sqFF = filteredMatches.filter(m => m.forfeit_by === "Squad");
+  const totWins = filteredMatches.filter(m => m.result === "Win").length;
+  const totLosses = filteredMatches.filter(m => m.result === "Loss").length;
+  const oppPct = totWins ? `${(oppFF.length / totWins * 100).toFixed(1)}% of wins` : "No wins yet";
+  const sqPct = totLosses ? `${(sqFF.length / totLosses * 100).toFixed(1)}% of losses` : "No losses yet";
+  const ffDiff = oppFF.length - sqFF.length;
+  const fastestOpp = oppFF.length ? [...oppFF].sort((a,b) => (b.end_clock_seconds||0) - (a.end_clock_seconds||0))[0] : null;
+  const fmtClk = s => `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
+
+  makeKpis("ffKpis", [
+    { title: "Opponents Forced to FF", val: String(oppFF.length), sub: oppPct, color: "var(--green)" },
+    { title: "Squad Forfeits", val: String(sqFF.length), sub: sqPct, color: "var(--red)" },
+    { title: "Mental Warfare Diff", val: ffDiff > 0 ? `+${ffDiff}` : String(ffDiff), sub: `${oppFF.length} Forced vs ${sqFF.length} Given`, color: ffDiff >= 0 ? "var(--teal)" : "var(--amber)" },
+    { title: "Fastest Forced FF", val: fastestOpp && fastestOpp.end_clock_seconds > 0 ? `${fmtClk(fastestOpp.end_clock_seconds)} left` : "--", sub: fastestOpp ? `${fastestOpp.arena} (${fastestOpp.team_goals}-${fastestOpp.opp_goals})` : "Waiting for next FF", color: "var(--purple)" }
+  ]);
   const buckets = ["Min 1","Min 2","Min 3","Min 4","Min 5","OT"];
   const fMap = Object.fromEntries(buckets.map(b => [b,0])), aMap = Object.fromEntries(buckets.map(b => [b,0]));
   for (const g of timeGoals) { const b = g.minute_bucket || ""; if (b in fMap) { if (+(g.is_squad_goal ?? 1) === 1) fMap[b]++; else aMap[b]++; } }
@@ -1884,56 +1882,6 @@ function renderTournaments(allTimeRows) {
   );
 }
 
-function renderSpotify() {
-  const spot = DATA.spotify || { now_playing: null, history: [] };
-  const np = spot.now_playing;
-  const hist = Array.isArray(spot.history) ? spot.history : [];
-
-  const titleEl = document.getElementById("spotNowTitle");
-  const artEl = document.getElementById("spotNowArtist");
-  if (np && np.title) {
-    titleEl.textContent = np.title;
-    artEl.textContent = `${np.artist} • Started ${(np.started_at || "").slice(11,16)}`;
-  } else {
-    titleEl.textContent = "Nothing playing right now";
-    artEl.textContent = "Play Spotify on PC while RL Overlay v3.5 is running to log your soundtrack.";
-  }
-
-  const artistCounts = {};
-  const songStats = {};
-  for (const t of hist) {
-    const a = t.artist || "Unknown", s = `${t.title} — ${a}`;
-    artistCounts[a] = (artistCounts[a] || 0) + 1;
-    if (!songStats[s]) songStats[s] = { w: 0, l: 0, plays: 0 };
-    songStats[s].plays++;
-    if (t.match_result === "Win") songStats[s].w++;
-    else if (t.match_result === "Loss") songStats[s].l++;
-  }
-  const topArtists = Object.entries(artistCounts).sort((a,b) => b[1] - a[1]);
-  const withRes = Object.entries(songStats).filter(([,v]) => (v.w + v.l) > 0);
-  const lucky = withRes.length ? [...withRes].sort((a,b) => (b[1].w/(b[1].w+b[1].l)) - (a[1].w/(a[1].w+a[1].l)) || b[1].w - a[1].w)[0] : null;
-  const cursed = withRes.length ? [...withRes].sort((a,b) => (a[1].w/(a[1].w+a[1].l)) - (b[1].w/(b[1].w+b[1].l)) || b[1].l - a[1].l)[0] : null;
-
-  makeKpis("spotKpis", [
-    { title: "Tracks Jammed", val: String(hist.length), sub: "Songs logged during RL", color: "var(--green)" },
-    { title: "Top Artist", val: topArtists.length ? topArtists[0][0] : "--", sub: topArtists.length ? `${topArtists[0][1]} plays` : "No songs yet", color: "var(--blue)" },
-    { title: "Lucky Anthem", val: lucky ? lucky[0].split(" — ")[0].slice(0,20) : "--", sub: lucky ? `${lucky[1].w}W - ${lucky[1].l}L while playing` : "Need match-tagged tracks", color: "var(--amber)" },
-    { title: "Cursed Track", val: cursed && cursed[1].l > 0 ? cursed[0].split(" — ")[0].slice(0,20) : "--", sub: cursed && cursed[1].l > 0 ? `${cursed[1].w}W - ${cursed[1].l}L while playing` : "No cursed songs yet", color: "var(--red)" }
-  ]);
-
-  const top8 = topArtists.slice(0, 8);
-  drawChart("cSpotArtists", barConfig(top8.map(x => x[0]), top8.map(x => x[1]), top8.map((_, i) => FALLBACK_PALETTE[i % FALLBACK_PALETTE.length])));
-
-  makeTable("spotifyTable",
-    ["Time","Artist","Song Title","Arena","Match Result"],
-    hist.slice(0, 50).map(t => [
-      `${prettyDate(t.date_str)} ${(t.timestamp||"").slice(11,16)}`,
-      t.artist || "-", t.title || "-", t.arena || "-",
-      t.match_result ? t.match_result.toUpperCase() : "-"
-    ])
-  );
-}
-
 function renderTrophies(pList) {
   const mDefs = [
     ["high_fives","High Fives","var(--amber)"],["low_fives","Low Fives","var(--blue)"],
@@ -1987,7 +1935,7 @@ function renderRecords(allTimeRows, matches, pList) {
   makeTable("matchesTable", ["Date","Mode","Arena","Result","Score","Squad Box Score"],
     matches.slice(0, 40).map(m => [
       `${prettyDate(m.date_str)} ${(m.timestamp||"").slice(11,16)}`, m.gamemode, m.arena,
-      `${m.result.toUpperCase()}${m.overtime ? " (OT)" : ""}`, `${m.team_goals}-${m.opp_goals}`,
+      `${m.result.toUpperCase()}${m.overtime ? " (OT)" : (m.forfeit_by ? " (FF)" : "")}`, `${m.team_goals}-${m.opp_goals}`,
       m.players.map(p => `${p.player_name}: ${p.goals}G ${p.assists}A ${p.saves}Sv`).join(" | ")
     ])
   );
