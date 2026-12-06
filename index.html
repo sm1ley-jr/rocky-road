@@ -3,15 +3,18 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Rocky Road — Rocket League Squad Analytics</title>
+<title>ROCKY ROAD — Squad Analytics Hub</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <style>
   :root {
-    --bg-main: #090d16;
-    --bg-top: #0c121e;
-    --bg-card: #111827;
-    --bg-input: #0a0f1a;
-    --border: #1e293b;
+    --bg-main: #070b14;
+    --bg-sidebar: #0a101d;
+    --bg-card: rgba(17, 24, 39, 0.78);
+    --bg-card-solid: #111827;
+    --bg-input: #090e1a;
+    --border: rgba(51, 65, 85, 0.55);
+    --border-bright: rgba(56, 189, 248, 0.4);
     --txt: #f8fafc;
     --muted: #94a3b8;
     --blue: #38bdf8;
@@ -23,346 +26,621 @@
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    background: var(--bg-main);
+    background: radial-gradient(circle at 15% 10%, #101b33 0%, #070b14 55%, #05080f 100%);
     color: var(--txt);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
     line-height: 1.45;
     min-height: 100vh;
-  }
-  header {
-    background: var(--bg-top);
-    border-bottom: 1px solid var(--border);
-    padding: 14px 22px;
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+  }
+
+  /* ── LEFT SIDEBAR ── */
+  .sidebar {
+    width: 240px;
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
     position: sticky;
     top: 0;
-    z-index: 50;
+    height: 100vh;
+    flex-shrink: 0;
+    z-index: 40;
   }
-  .brand h1 { font-size: 1.25rem; letter-spacing: 0.04em; color: var(--blue); font-weight: 800; }
-  .brand .sub { font-size: 0.78rem; color: var(--muted); font-weight: 600; margin-top: 2px; }
-  .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .status-pill {
-    background: #162033;
-    color: var(--green);
-    font-size: 0.78rem;
-    font-weight: 700;
-    padding: 6px 12px;
-    border-radius: 999px;
+  .sidebar-brand {
+    padding: 20px 18px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sidebar-brand .logo-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 1.05rem; font-weight: 900; letter-spacing: 0.06em;
+    background: linear-gradient(90deg, #38bdf8, #a855f7);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .sidebar-brand .sub { font-size: 0.72rem; color: var(--muted); font-weight: 600; margin-top: 3px; }
+  .nav-list { padding: 14px 10px; display: flex; flex-direction: column; gap: 4px; flex: 1; overflow-y: auto; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 10px;
+    background: transparent; border: 1px solid transparent;
+    color: var(--muted); font-size: 0.85rem; font-weight: 700;
+    cursor: pointer; text-align: left; transition: all 0.15s;
+  }
+  .nav-item:hover { background: rgba(30, 41, 59, 0.55); color: var(--txt); }
+  .nav-item.active {
+    background: linear-gradient(90deg, rgba(56, 189, 248, 0.16), rgba(168, 85, 247, 0.08));
+    color: var(--blue); border-color: rgba(56, 189, 248, 0.35);
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.08);
+  }
+  .sidebar-footer {
+    padding: 12px 14px; border-top: 1px solid var(--border);
+    font-size: 0.72rem; color: var(--muted);
+  }
+  .offline-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(34, 197, 94, 0.12); color: var(--green);
+    border: 1px solid rgba(34, 197, 94, 0.3);
+    padding: 4px 9px; border-radius: 999px; font-weight: 700; font-size: 0.7rem;
+  }
+
+  /* ── MAIN WORKSPACE ── */
+  .main-wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+  /* Top Esports Header */
+  .topbar {
+    background: rgba(10, 16, 29, 0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+    position: sticky; top: 0; z-index: 30;
+  }
+  .title-block h1 {
+    font-size: 1.5rem; font-weight: 900; letter-spacing: 0.05em;
+    color: #fff; text-shadow: 0 0 24px rgba(56, 189, 248, 0.35);
+  }
+  .title-block .meta-line { font-size: 0.78rem; color: var(--blue); font-weight: 700; letter-spacing: 0.04em; margin-top: 2px; }
+
+  .top-pills { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .hud-pill {
+    background: rgba(15, 23, 42, 0.9);
     border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px 14px;
+    min-width: 92px;
+    text-align: center;
   }
-  .btn {
-    background: #1e293b;
-    color: var(--txt);
-    border: 1px solid #334155;
-    border-radius: 8px;
-    padding: 7px 13px;
-    font-size: 0.82rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background 0.15s;
-  }
-  .btn:hover { background: #334155; }
-  .btn-primary { background: #0284c7; border-color: #0ea5e9; }
-  .btn-primary:hover { background: #0ea5e9; }
+  .hud-pill .lbl { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
+  .hud-pill .val { font-size: 1.15rem; font-weight: 900; margin-top: 1px; }
 
-  .container { max-width: 1440px; margin: 0 auto; padding: 16px 20px 48px; }
+  .content { padding: 18px 24px 56px; max-width: 1560px; width: 100%; margin: 0 auto; }
 
-  /* Filter Bar */
+  /* Filter Strip */
   .filters {
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 12px 16px;
-    margin-bottom: 14px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px;
-    justify-content: space-between;
+    background: var(--bg-card); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 14px; margin-bottom: 18px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
   }
   .filter-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .seg { display: inline-flex; background: var(--bg-input); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
   .seg button {
-    background: transparent; color: var(--muted); border: none; padding: 7px 13px;
-    font-size: 0.8rem; font-weight: 700; cursor: pointer;
+    background: transparent; color: var(--muted); border: none; padding: 6px 12px;
+    font-size: 0.78rem; font-weight: 700; cursor: pointer; transition: all 0.15s;
   }
-  .seg button.active { background: #0284c7; color: #fff; }
-  select {
+  .seg button.active { background: linear-gradient(90deg, #0284c7, #2563eb); color: #fff; }
+  select, .btn {
     background: var(--bg-input); color: var(--txt); border: 1px solid var(--border);
-    border-radius: 8px; padding: 7px 12px; font-size: 0.82rem; font-weight: 600;
+    border-radius: 8px; padding: 6px 12px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
   }
+  .btn-primary { background: linear-gradient(90deg, #0284c7, #2563eb); border-color: #38bdf8; }
+  .btn:hover { filter: brightness(1.15); }
   .player-pill {
     display: inline-flex; align-items: center; gap: 6px;
-    padding: 5px 11px; border-radius: 999px; font-size: 0.8rem; font-weight: 700;
+    padding: 5px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
     cursor: pointer; border: 1px solid var(--border); background: var(--bg-input);
     color: var(--muted); user-select: none; transition: all 0.15s;
   }
   .player-pill.active { color: var(--txt); background: #162033; }
-  .player-pill .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .player-pill .dot { width: 8px; height: 8px; border-radius: 50%; }
 
-  /* Tabs */
-  .tabs {
-    display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 14px;
-    border-bottom: 1px solid var(--border);
-  }
-  .tab-btn {
-    background: transparent; color: var(--muted); border: 1px solid transparent;
-    border-radius: 9px; padding: 8px 14px; font-size: 0.84rem; font-weight: 700;
-    cursor: pointer; white-space: nowrap;
-  }
-  .tab-btn:hover { background: #141e30; color: var(--txt); }
-  .tab-btn.active { background: #1b263b; color: var(--blue); border-color: #27354d; }
-
-  .tab-panel { display: none; }
+  /* Tabs / Sections */
+  .tab-panel { display: none; animation: fadeIn 0.2s ease; }
   .tab-panel.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
-  /* Grids & Cards */
-  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
-  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 14px; }
-  .grid-3-2 { display: grid; grid-template-columns: 3fr 2fr; gap: 12px; margin-bottom: 14px; }
-  .grid-1-2 { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; margin-bottom: 14px; }
-  @media (max-width: 980px) {
-    .grid-4 { grid-template-columns: repeat(2, 1fr); }
-    .grid-2, .grid-3-2, .grid-1-2 { grid-template-columns: 1fr; }
-  }
-  @media (max-width: 540px) {
-    .grid-4 { grid-template-columns: 1fr; }
-  }
+  /* Grids & Glass Cards */
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 16px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-bottom: 16px; }
+  .grid-3-2 { display: grid; grid-template-columns: 3fr 2fr; gap: 14px; margin-bottom: 16px; }
+  .grid-1-2 { display: grid; grid-template-columns: 1fr 2fr; gap: 14px; margin-bottom: 16px; }
   .card {
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 14px 16px;
+    background: var(--bg-card); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); border-radius: 14px;
+    padding: 16px; position: relative; overflow: hidden;
+  }
+  .section-hdr {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 0.82rem; font-weight: 800; letter-spacing: 0.06em;
+    color: var(--blue); text-transform: uppercase; margin: 16px 0 10px;
   }
   .kpi-title { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 4px; }
-  .kpi-val { font-size: 1.5rem; font-weight: 800; color: var(--txt); }
-  .kpi-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
-  .section-title { font-size: 0.85rem; font-weight: 800; letter-spacing: 0.05em; color: var(--blue); text-transform: uppercase; margin: 14px 0 8px; }
-  .chart-wrap { position: relative; height: 260px; width: 100%; }
-  .chart-wrap-tall { position: relative; height: 320px; width: 100%; }
+  .kpi-val { font-size: 1.5rem; font-weight: 900; color: var(--txt); }
+  .kpi-sub { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+
+  /* ── SQUAD PROFILE CARDS (MOCKUP SECTION 1) ── */
+  .profile-card {
+    background: linear-gradient(155deg, rgba(17, 24, 39, 0.92), rgba(10, 15, 28, 0.95));
+    border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .profile-card:hover { transform: translateY(-2px); }
+  .prof-top { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+  .avatar-ring {
+    width: 58px; height: 58px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.25rem; font-weight: 900; color: #fff;
+    background: #162033; border: 3px solid var(--blue);
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
+    overflow: hidden;
+  }
+  .avatar-ring img { width: 100%; height: 100%; object-fit: cover; }
+  .prof-meta { flex: 1; min-width: 0; }
+  .prof-name { font-size: 1.15rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .prof-role { font-size: 0.72rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+  .prof-impact { text-align: right; }
+  .prof-impact .num { font-size: 1.55rem; font-weight: 900; line-height: 1; }
+  .prof-impact .lbl { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+  .impact-bar-bg { height: 7px; background: #0f172a; border-radius: 999px; overflow: hidden; margin-bottom: 12px; }
+  .impact-bar-fill { height: 100%; border-radius: 999px; transition: width 0.4s ease; }
+  .prof-stats-row {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    background: rgba(9, 13, 22, 0.65); border: 1px solid rgba(30, 41, 59, 0.7);
+    border-radius: 10px; padding: 8px 6px; text-align: center; margin-bottom: 10px;
+  }
+  .prof-stats-row .sv { font-size: 1.05rem; font-weight: 800; }
+  .prof-stats-row .sl { font-size: 0.66rem; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+  .spark-wrap { height: 54px; width: 100%; }
+
+  /* ── GRADIENT METRIC BARS (MOCKUP SECTION 2) ── */
+  .grad-bar-item { margin-bottom: 12px; }
+  .grad-bar-hdr { display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 700; margin-bottom: 5px; }
+  .grad-bar-track { height: 10px; background: #0a0f1a; border-radius: 999px; overflow: hidden; border: 1px solid #1e293b; }
+  .grad-bar-fill { height: 100%; border-radius: 999px; }
+
+  /* ── EVENT FEED (MOCKUP SECTION 4) ── */
+  .event-feed { display: flex; flex-direction: column; gap: 8px; max-height: 310px; overflow-y: auto; padding-right: 4px; }
+  .event-row {
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(9, 13, 22, 0.7); border: 1px solid rgba(30, 41, 59, 0.8);
+    border-radius: 9px; padding: 8px 11px; font-size: 0.8rem;
+  }
+  .event-time { font-family: ui-monospace, monospace; font-size: 0.72rem; color: var(--muted); min-width: 58px; }
+  .event-badge {
+    font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 6px;
+    text-transform: uppercase; letter-spacing: 0.04em;
+  }
+
+  /* Charts & Canvases */
+  .chart-wrap { position: relative; height: 250px; width: 100%; }
+  .chart-wrap-tall { position: relative; height: 310px; width: 100%; }
   .canvas-box { width: 100%; display: flex; flex-direction: column; align-items: center; }
-  .canvas-box canvas { max-width: 100%; height: auto; border-radius: 8px; }
+  .canvas-box canvas { max-width: 100%; height: auto; border-radius: 10px; }
+  #threeContainer { width: 100%; height: 320px; border-radius: 10px; overflow: hidden; background: #060a14; position: relative; cursor: grab; }
+  #threeContainer:active { cursor: grabbing; }
+  .three-badge {
+    position: absolute; top: 10px; right: 10px; z-index: 5;
+    background: rgba(9, 13, 22, 0.85); border: 1px solid rgba(56, 189, 248, 0.4);
+    color: var(--blue); font-size: 0.7rem; font-weight: 800; padding: 4px 9px; border-radius: 8px;
+  }
 
   /* Tables */
   .table-wrap { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.81rem; }
   th {
-    text-align: left; color: var(--muted); font-size: 0.73rem; font-weight: 700;
-    text-transform: uppercase; letter-spacing: 0.04em;
-    padding: 10px 10px 8px; border-bottom: 1px solid var(--border); white-space: nowrap;
+    text-align: left; color: var(--muted); font-size: 0.71rem; font-weight: 800;
+    text-transform: uppercase; letter-spacing: 0.05em;
+    padding: 9px 10px; border-bottom: 1px solid var(--border); white-space: nowrap;
   }
   td {
-    padding: 8px 10px; border-bottom: 1px solid #162033;
+    padding: 8px 10px; border-bottom: 1px solid rgba(30, 41, 59, 0.55);
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     white-space: nowrap;
   }
   tr:last-child td { border-bottom: none; }
-  .win-txt { color: var(--green); font-weight: 700; }
-  .loss-txt { color: var(--red); font-weight: 700; }
 
-  /* Pass Matrix */
   .matrix-grid { display: grid; gap: 4px; margin-top: 10px; }
-  .matrix-cell {
-    border-radius: 8px; display: flex; align-items: center; justify-content: center;
-    font-weight: 800; font-size: 1rem; min-height: 52px; padding: 6px;
-  }
-  .matrix-hdr { font-size: 0.78rem; font-weight: 800; text-align: center; padding: 6px 4px; }
+  .matrix-cell { border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1rem; min-height: 50px; }
+  .matrix-hdr { font-size: 0.76rem; font-weight: 800; text-align: center; padding: 5px; }
 
   .empty-banner {
-    background: #141c2f; border: 1px dashed #334155; border-radius: 12px;
-    padding: 28px; text-align: center; color: var(--muted); margin: 20px 0;
+    background: rgba(17, 24, 39, 0.85); border: 1px dashed #334155; border-radius: 12px;
+    padding: 26px; text-align: center; color: var(--muted); margin-bottom: 16px;
   }
-  .empty-banner h2 { color: var(--txt); margin-bottom: 8px; font-size: 1.1rem; }
+
+  /* Responsive */
+  @media (max-width: 1120px) {
+    .grid-3 { grid-template-columns: repeat(2, 1fr); }
+    .grid-3-2, .grid-1-2 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 860px) {
+    body { flex-direction: column; }
+    .sidebar { width: 100%; height: auto; position: static; border-right: none; border-bottom: 1px solid var(--border); }
+    .nav-list { flex-direction: row; overflow-x: auto; padding: 8px 10px; }
+    .nav-item { white-space: nowrap; }
+    .sidebar-footer { display: none; }
+    .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <div class="brand">
-    <h1 id="brandTitle">ROCKY ROAD — SQUAD ANALYTICS</h1>
-    <div class="sub" id="brandSub">Loading stats.json...</div>
+
+<!-- LEFT NAVIGATION SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="logo-badge">⚡ ROCKY ROAD</div>
+    <div class="sub" id="sidebarSub">Squad Analytics Hub</div>
   </div>
-  <div class="header-right">
-    <span class="status-pill" id="syncStatus">Syncing...</span>
-    <label class="btn" style="display:inline-flex;align-items:center;">
-      Load Local JSON
-      <input type="file" id="localFileInput" accept=".json" style="display:none" />
-    </label>
-    <button class="btn btn-primary" id="refreshBtn">Refresh</button>
+  <nav class="nav-list" id="navTabs">
+    <button class="nav-item active" data-tab="hub">🚀 Squad Hub</button>
+    <button class="nav-item" data-tab="explorer">📈 Stat Explorer</button>
+    <button class="nav-item" data-tab="chemistry">🎯 Net Heartbreak &amp; Links</button>
+    <button class="nav-item" data-tab="heatmap">🗺️ Field Touch Heatmap</button>
+    <button class="nav-item" data-tab="boost">🔥 Boost &amp; Flight Lab</button>
+    <button class="nav-item" data-tab="positioning">🧭 Positioning &amp; Replay</button>
+    <button class="nav-item" data-tab="synergy">🤝 Synergy &amp; Momentum</button>
+    <button class="nav-item" data-tab="tournaments">🏆 Tournaments</button>
+    <button class="nav-item" data-tab="spotify">🎵 Spotify Jamz</button>
+    <button class="nav-item" data-tab="trophies">🏅 Trophy Case</button>
+    <button class="nav-item" data-tab="records">📜 Records &amp; History</button>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="offline-pill">● 100% Free &amp; Local Parser</div>
+    <div style="margin-top:8px;" id="syncStatus">Syncing stats.json...</div>
   </div>
-</header>
+</aside>
 
-<div class="container">
-  <div id="emptyState" class="empty-banner" style="display:none;">
-    <h2>Waiting for stats.json</h2>
-    <p>Open RL Squad Tracker v2.16 on your PC, paste your GitHub repo and token in <strong>Discord &amp; Roster</strong>, and click <strong>Save &amp; Sync Now</strong>. Or click <strong>Load Local JSON</strong> above to preview a local file.</p>
-  </div>
-
-  <!-- Global Filters -->
-  <div class="filters">
-    <div class="filter-group">
-      <div class="seg" id="timeSeg">
-        <button data-tf="session">Last Session</button>
-        <button data-tf="today">Today</button>
-        <button data-tf="7d">Last 7 Days</button>
-        <button data-tf="all" class="active">All Time</button>
+<!-- MAIN CONTENT -->
+<div class="main-wrap">
+  <header class="topbar">
+    <div class="title-block">
+      <h1 id="brandTitle">ROCKY ROAD SQUAD</h1>
+      <div class="meta-line" id="sessionSubtitle">SQUAD ANALYTICS DASHBOARD • ALL TIME</div>
+    </div>
+    <div class="top-pills">
+      <div class="hud-pill" style="border-color:rgba(168,85,247,0.5);">
+        <div class="lbl">Overall WR</div>
+        <div class="val" id="hdrWr" style="color:var(--purple);">--%</div>
       </div>
-      <select id="modeSelect">
-        <option value="All Modes">All Modes</option>
-        <option value="3s">3s</option>
-        <option value="2s">2s</option>
-        <option value="1s">1s</option>
-        <option value="Tournaments (2s)">Tournaments (2s)</option>
-        <option value="Tournaments (3s)">Tournaments (3s)</option>
-        <option value="Pentathlon">Pentathlon</option>
-        <option value="Other Special">Other Special</option>
-      </select>
-    </div>
-    <div class="filter-group" id="playerPills"></div>
-  </div>
-
-  <!-- Navigation Tabs -->
-  <div class="tabs" id="navTabs">
-    <button class="tab-btn active" data-tab="overview">Overview</button>
-    <button class="tab-btn" data-tab="explorer">Stat Explorer</button>
-    <button class="tab-btn" data-tab="chemistry">Chemistry &amp; Shot Chart</button>
-    <button class="tab-btn" data-tab="heatmap">Field Touch Heatmap</button>
-    <button class="tab-btn" data-tab="synergy">Synergy &amp; Momentum</button>
-    <button class="tab-btn" data-tab="trophies">Trophy Case</button>
-    <button class="tab-btn" data-tab="records">Records &amp; Matches</button>
-  </div>
-
-  <!-- TAB 1: OVERVIEW -->
-  <section id="tab-overview" class="tab-panel active">
-    <div class="grid-4" id="ovKpis"></div>
-    <div class="grid-2">
-      <div class="card"><div class="kpi-title" style="color:var(--green)">Win / Loss Ratio</div><div class="chart-wrap"><canvas id="cWinPie"></canvas></div></div>
-      <div class="card"><div class="kpi-title" style="color:var(--teal)">Avg Points / Game by Player</div><div class="chart-wrap"><canvas id="cPts"></canvas></div></div>
-      <div class="card"><div class="kpi-title" style="color:var(--blue)">Goals by Player</div><div class="chart-wrap"><canvas id="cGoals"></canvas></div></div>
-      <div class="card"><div class="kpi-title" style="color:var(--purple)">Assists by Player</div><div class="chart-wrap"><canvas id="cAssists"></canvas></div></div>
-      <div class="card"><div class="kpi-title" style="color:var(--amber)">Saves by Player</div><div class="chart-wrap"><canvas id="cSaves"></canvas></div></div>
-    </div>
-    <div class="section-title">Teammate Impact &amp; Core Stats</div>
-    <div class="card table-wrap" id="ovPlayerTable"></div>
-    <div class="section-title">Wins vs. Losses Splits (Empty Stats Check)</div>
-    <div class="card table-wrap" id="ovSplitsTable"></div>
-    <div class="section-title">Daily Record &amp; Totals</div>
-    <div class="card table-wrap" id="ovDailyTable"></div>
-  </section>
-
-  <!-- TAB 2: STAT EXPLORER -->
-  <section id="tab-explorer" class="tab-panel">
-    <div class="card" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;">
-      <div>
-        <div class="kpi-title" style="color:var(--blue)">Compare Teammates by Any Recorded Stat</div>
-        <div id="expLeader" style="font-size:0.95rem;font-weight:700;color:var(--green);margin-top:2px;">--</div>
+      <div class="hud-pill" style="border-color:rgba(56,189,248,0.5);">
+        <div class="lbl">Avg Impact</div>
+        <div class="val" id="hdrImp" style="color:var(--blue);">--</div>
       </div>
-      <select id="explorerSelect"></select>
+      <div class="hud-pill" style="border-color:rgba(34,197,94,0.45);">
+        <div class="lbl">Goals For</div>
+        <div class="val" id="hdrGf" style="color:var(--green);">0</div>
+      </div>
+      <div class="hud-pill" style="border-color:rgba(239,68,68,0.45);">
+        <div class="lbl">Goals Against</div>
+        <div class="val" id="hdrGa" style="color:var(--red);">0</div>
+      </div>
+      <label class="btn" style="display:inline-flex;align-items:center;">
+        Load JSON
+        <input type="file" id="localFileInput" accept=".json" style="display:none" />
+      </label>
+      <button class="btn btn-primary" id="refreshBtn">↻ Refresh</button>
     </div>
-    <div class="grid-1-2">
-      <div class="card"><div class="kpi-title" style="color:var(--blue)">Squad Share</div><div class="chart-wrap-tall"><canvas id="cExpPie"></canvas></div></div>
-      <div class="card"><div class="kpi-title" style="color:var(--blue)">Trend Over Time</div><div class="chart-wrap-tall"><canvas id="cExpLine"></canvas></div></div>
-    </div>
-    <div class="card table-wrap" id="expTable"></div>
-  </section>
+  </header>
 
-  <!-- TAB 3: CHEMISTRY & SHOT CHART -->
-  <section id="tab-chemistry" class="tab-panel">
-    <div class="grid-4" id="chemKpis"></div>
-    <div class="grid-3-2">
-      <div class="card canvas-box">
-        <div class="kpi-title" style="color:var(--blue);align-self:flex-start;margin-bottom:8px;">Goal Net Hit Map (Shooter POV — Dot Size = Speed)</div>
-        <canvas id="goalNetCanvas" width="760" height="440"></canvas>
-      </div>
-      <div class="card">
-        <div class="kpi-title" style="color:var(--purple)">Pass-to-Goal Matrix (Row = Passer, Col = Scorer)</div>
-        <div id="passMatrixBox"></div>
-      </div>
+  <main class="content">
+    <div id="emptyState" class="empty-banner" style="display:none;">
+      <h2 style="color:#fff;margin-bottom:6px;">Waiting for stats.json</h2>
+      <p>Run <strong>RL_Squad_Overlay_v3.4</strong> on your PC and click <strong>Sync</strong>, or click <strong>Load JSON</strong> above to preview a local file.</p>
     </div>
-    <div class="section-title">3D Shot Origin &amp; Trajectory Model (Drag to Rotate)</div>
-    <div class="grid-4" id="originKpis" style="grid-template-columns: repeat(3, 1fr);"></div>
-    <div class="card canvas-box" style="margin-bottom:14px;">
-      <canvas id="shot3dCanvas" width="900" height="440" style="cursor:grab;"></canvas>
-    </div>
-    <div class="section-title">Top Offensive Links</div>
-    <div class="card table-wrap" id="chemLinksTable"></div>
-  </section>
 
-  <!-- TAB 4: FIELD TOUCH HEATMAP -->
-  <section id="tab-heatmap" class="tab-panel">
-    <div class="card" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;">
-      <div>
-        <div class="kpi-title" style="color:var(--blue)">Full-Field Touch Regions &amp; Aerial Height</div>
-        <div class="kpi-sub">Normalized so Rocky Road always attacks UPWARD. Kickoff center spikes filtered out.</div>
+    <!-- Global Filter Strip -->
+    <div class="filters">
+      <div class="filter-group">
+        <div class="seg" id="timeSeg">
+          <button data-tf="session">Last Session</button>
+          <button data-tf="today">Today</button>
+          <button data-tf="7d">Last 7 Days</button>
+          <button data-tf="all" class="active">All Time</button>
+        </div>
+        <select id="modeSelect">
+          <option value="All Modes">All Modes</option>
+          <option value="3s">3s</option>
+          <option value="2s">2s</option>
+          <option value="1s">1s</option>
+          <option value="Tournaments (2s)">Tournaments (2s)</option>
+          <option value="Tournaments (3s)">Tournaments (3s)</option>
+          <option value="Pentathlon">Pentathlon</option>
+          <option value="Other Special">Other Special</option>
+        </select>
       </div>
-      <div class="seg" id="hmModeSeg">
-        <button data-hm="regions" class="active">Player Regions</button>
-        <button data-hm="zones">Tactical Zones</button>
-      </div>
+      <div class="filter-group" id="playerPills"></div>
     </div>
-    <div class="grid-4" id="hmKpis"></div>
-    <div class="grid-3-2">
-      <div class="card canvas-box">
-        <canvas id="pitchCanvas" width="540" height="680"></canvas>
-      </div>
-      <div class="card">
-        <div class="kpi-title" style="color:var(--purple)">Avg Touch Height (Meters)</div>
-        <div class="chart-wrap-tall" style="height:420px;"><canvas id="cTouchHeight"></canvas></div>
-      </div>
-    </div>
-    <div class="section-title">Playstyle Role Tags (Wall Play / Corner Grinding / Goalie Box)</div>
-    <div class="card table-wrap" id="hmRolesTable" style="margin-bottom:14px;"></div>
-    <div class="section-title">Field Positioning &amp; Aerial Breakdown</div>
-    <div class="card table-wrap" id="hmTable"></div>
-  </section>
 
-  <!-- TAB 5: SYNERGY & MOMENTUM -->
-  <section id="tab-synergy" class="tab-panel">
-    <div class="grid-4" id="momKpis"></div>
-    <div class="grid-2">
-      <div class="card"><div class="kpi-title" style="color:var(--green)">Goals by Minute (Scored vs. Conceded)</div><div class="chart-wrap-tall"><canvas id="cMinGoals"></canvas></div></div>
-      <div class="card"><div class="kpi-title" style="color:var(--blue)">Win Rate % by Squad Lineup</div><div class="chart-wrap-tall"><canvas id="cLineups"></canvas></div></div>
-    </div>
-    <div class="section-title">Lineup Synergy Splits (Exact Lobby Combos)</div>
-    <div class="card table-wrap" id="synergyTable"></div>
-  </section>
+    <!-- ═══ TAB 1: SQUAD HUB (ESPORTS MAIN DASHBOARD) ═══ -->
+    <section id="tab-hub" class="tab-panel active">
+      <div class="section-hdr" style="margin-top:0;"><span>① Squad Profile Cards &amp; 10-Match Trend</span></div>
+      <div class="grid-3" id="profileCardsGrid"></div>
 
-  <!-- TAB 6: TROPHY CASE -->
-  <section id="tab-trophies" class="tab-panel">
-    <div class="grid-4" id="medalCards"></div>
-    <div class="grid-2">
-      <div class="card"><div class="kpi-title" style="color:var(--green)">Centers — Offensive Pressure</div><div class="chart-wrap"><canvas id="cCenters"></canvas></div></div>
-      <div class="card"><div class="kpi-title" style="color:var(--blue)">Clears — Defensive Relief</div><div class="chart-wrap"><canvas id="cClears"></canvas></div></div>
-    </div>
-    <div class="section-title">Full Medal Cabinet by Player</div>
-    <div class="card table-wrap" id="trophyTable"></div>
-  </section>
+      <div class="grid-3-2">
+        <!-- Section 2: Advanced Boost & Flight Analytics -->
+        <div class="card">
+          <div class="kpi-title" style="color:var(--blue);margin-bottom:10px;">② Squad Radar &amp; Flight Analytics</div>
+          <div class="grid-2" style="margin-bottom:0;align-items:center;">
+            <div class="chart-wrap" style="height:265px;"><canvas id="cHubRadar"></canvas></div>
+            <div id="hubGradBars"></div>
+          </div>
+        </div>
+        <!-- Section 3: Live 3D Stadium Trajectory View (Three.js) -->
+        <div class="card">
+          <div class="kpi-title" style="color:var(--purple);margin-bottom:10px;">③ 3D Stadium Shot Trajectory (Drag to Orbit)</div>
+          <div id="threeContainer">
+            <div class="three-badge" id="threeBadge">Three.js • WebGL</div>
+          </div>
+        </div>
+      </div>
 
-  <!-- TAB 7: RECORDS & MATCHES -->
-  <section id="tab-records" class="tab-panel">
-    <div class="section-title" style="margin-top:0;color:var(--amber)">All-Time Single-Game Records &amp; Streaks</div>
-    <div class="grid-4" id="recordCards"></div>
-    <div class="section-title">Clutch &amp; Overtime Performance</div>
-    <div class="grid-4" id="clutchKpis"></div>
-    <div class="card table-wrap" id="clutchTable" style="margin-bottom:14px;"></div>
-    <div class="section-title">Recent Match History</div>
-    <div class="card table-wrap" id="matchesTable"></div>
-  </section>
+      <div class="grid-3-2">
+        <!-- Section 4a: Last 5 Matches -->
+        <div class="card">
+          <div class="kpi-title" style="color:var(--green);margin-bottom:8px;">④ Last 5 Matches</div>
+          <div class="table-wrap" id="hubLast5Table"></div>
+        </div>
+        <!-- Section 4b: Recent Event Log -->
+        <div class="card">
+          <div class="kpi-title" style="color:var(--amber);margin-bottom:8px;">④ Recent Goal &amp; Highlight Log</div>
+          <div class="event-feed" id="hubEventFeed"></div>
+        </div>
+      </div>
+
+      <!-- Core Bar Charts + Wins vs Losses -->
+      <div class="section-hdr"><span>Core Squad Comparisons</span></div>
+      <div class="grid-2">
+        <div class="card"><div class="kpi-title" style="color:var(--teal)">Avg Points / Game</div><div class="chart-wrap"><canvas id="cPts"></canvas></div></div>
+        <div class="card"><div class="kpi-title" style="color:var(--blue)">Goals / Assists / Saves</div><div class="chart-wrap"><canvas id="cGasGrouped"></canvas></div></div>
+      </div>
+      <div class="section-hdr"><span>Wins vs. Losses Splits (Empty Stats Check)</span></div>
+      <div class="card table-wrap" id="ovSplitsTable"></div>
+    </section>
+
+    <!-- ═══ TAB 2: STAT EXPLORER ═══ -->
+    <section id="tab-explorer" class="tab-panel">
+      <div class="card" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;">
+        <div>
+          <div class="kpi-title" style="color:var(--blue)">Compare Teammates by Any Recorded Stat</div>
+          <div id="expLeader" style="font-size:0.95rem;font-weight:700;color:var(--green);margin-top:2px;">--</div>
+        </div>
+        <select id="explorerSelect"></select>
+      </div>
+      <div class="grid-1-2">
+        <div class="card"><div class="kpi-title" style="color:var(--blue)">Squad Share</div><div class="chart-wrap-tall"><canvas id="cExpPie"></canvas></div></div>
+        <div class="card"><div class="kpi-title" style="color:var(--blue)">Trend Over Time</div><div class="chart-wrap-tall"><canvas id="cExpLine"></canvas></div></div>
+      </div>
+      <div class="card table-wrap" id="expTable"></div>
+    </section>
+
+    <!-- ═══ TAB 3: CHEMISTRY & NET HEARTBREAK ═══ -->
+    <section id="tab-chemistry" class="tab-panel">
+      <div class="grid-4" id="chemKpis"></div>
+      <div class="grid-3-2">
+        <div class="card canvas-box">
+          <div class="kpi-title" style="color:var(--blue);align-self:flex-start;margin-bottom:8px;">Goal Net Hit Map (Dots = Goals, X = Crossbars)</div>
+          <canvas id="goalNetCanvas" width="760" height="440"></canvas>
+        </div>
+        <div class="card">
+          <div class="kpi-title" style="color:var(--purple)">Pass-to-Goal Matrix (Row = Passer, Col = Scorer)</div>
+          <div id="passMatrixBox"></div>
+        </div>
+      </div>
+      <div class="grid-3" id="originKpis"></div>
+      <div class="section-hdr"><span>Top Offensive Links</span></div>
+      <div class="card table-wrap" id="chemLinksTable"></div>
+    </section>
+
+    <!-- ═══ TAB 4: FIELD TOUCH HEATMAP ═══ -->
+    <section id="tab-heatmap" class="tab-panel">
+      <div class="card" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;">
+        <div>
+          <div class="kpi-title" style="color:var(--blue)">Full-Field Touch Regions &amp; Aerial Height</div>
+          <div class="kpi-sub">Normalized so Rocky Road always attacks UPWARD. Kickoff center spikes filtered out.</div>
+        </div>
+        <div class="seg" id="hmModeSeg">
+          <button data-hm="regions" class="active">Player Regions</button>
+          <button data-hm="zones">Tactical Zones</button>
+        </div>
+      </div>
+      <div class="grid-4" id="hmKpis"></div>
+      <div class="grid-3-2">
+        <div class="card canvas-box"><canvas id="pitchCanvas" width="540" height="680"></canvas></div>
+        <div class="card"><div class="kpi-title" style="color:var(--purple)">Avg Touch Height (Meters)</div><div class="chart-wrap-tall" style="height:420px;"><canvas id="cTouchHeight"></canvas></div></div>
+      </div>
+      <div class="section-hdr"><span>Playstyle Role Tags (Wall Play / Corner Grinding / Goalie Box)</span></div>
+      <div class="card table-wrap" id="hmRolesTable" style="margin-bottom:14px;"></div>
+      <div class="section-hdr"><span>Field Positioning &amp; Aerial Breakdown</span></div>
+      <div class="card table-wrap" id="hmTable"></div>
+    </section>
+
+    <!-- ═══ TAB 5: BOOST & FLIGHT LAB ═══ -->
+    <section id="tab-boost" class="tab-panel">
+      <div class="card" style="margin-bottom:14px;">
+        <div class="kpi-title" style="color:var(--blue)">Boost Management &amp; Movement Speed (Local Offline Replay Parser)</div>
+        <div class="kpi-sub">Populates automatically for any match where you hit <strong>Save Replay</strong> in-game while running <strong>RL_Squad_Overlay_v3.4</strong> (<code>subtr-actor-py</code>).</div>
+      </div>
+      <div class="grid-4" id="boostKpis"></div>
+      <div class="grid-2">
+        <div class="card"><div class="kpi-title" style="color:var(--amber)">Avg Boost Held (0–100)</div><div class="chart-wrap"><canvas id="cAvgBoost"></canvas></div></div>
+        <div class="card"><div class="kpi-title" style="color:var(--blue)">Supersonic Uptime %</div><div class="chart-wrap"><canvas id="cSupersonic"></canvas></div></div>
+      </div>
+      <div class="card" style="margin-bottom:16px;">
+        <div class="kpi-title" style="color:var(--teal);margin-bottom:8px;">Speed Tiers (Slow / Boost Speed / Supersonic %)</div>
+        <div class="chart-wrap"><canvas id="cSpeedTiers"></canvas></div>
+      </div>
+      <div class="section-hdr"><span>Boost Shame &amp; Movement Breakdown by Player</span></div>
+      <div class="card table-wrap" id="boostTable"></div>
+    </section>
+
+    <!-- ═══ TAB: POSITIONING, CAMERA SETTINGS & 2D REPLAY SCRUBBER ═══ -->
+    <section id="tab-positioning" class="tab-panel">
+      <div class="card" style="margin-bottom:14px;">
+        <div class="kpi-title" style="color:var(--blue)">Positioning, Rotation &amp; Double-Commit Detector</div>
+        <div class="kpi-sub">Extracted locally from saved replays via <strong>RL_Squad_Overlay_v3.6</strong> (<code>subtr-actor-py</code>).</div>
+      </div>
+      <div class="grid-4" id="posKpis"></div>
+      <div class="grid-2">
+        <div class="card"><div class="kpi-title" style="color:var(--green)">Behind Ball vs. In Front of Ball (%)</div><div class="chart-wrap"><canvas id="cBehindBall"></canvas></div></div>
+        <div class="card"><div class="kpi-title" style="color:var(--purple)">1st Man (Forward) vs. Last Man (Back) %</div><div class="chart-wrap"><canvas id="cFwdBack"></canvas></div></div>
+      </div>
+      <div class="section-hdr"><span>Positioning &amp; Rotation Splits</span></div>
+      <div class="card table-wrap" id="posTable" style="margin-bottom:16px;"></div>
+
+      <div class="grid-3-2">
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <div>
+              <div class="kpi-title" style="color:var(--teal)">2D Top-Down Mini-Map Scrubber (Latest Saved Replay)</div>
+              <div class="kpi-sub" id="mmMeta">Save a replay on v3.6 to unlock the interactive scrubber.</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button class="btn btn-primary" id="mmPlayBtn">▶ Play</button>
+              <button class="btn" id="mmSpeedBtn">1x</button>
+              <span id="mmClock" style="font-family:ui-monospace,monospace;font-size:0.82rem;font-weight:800;color:var(--blue);min-width:54px;text-align:right;">0:00</span>
+            </div>
+          </div>
+          <div class="canvas-box">
+            <canvas id="minimapCanvas" width="660" height="440" style="background:#070d19;"></canvas>
+          </div>
+          <input type="range" id="mmSlider" min="0" max="0" value="0" style="width:100%;margin-top:10px;accent-color:#38bdf8;cursor:pointer;" />
+        </div>
+        <div class="card">
+          <div class="kpi-title" style="color:var(--amber);margin-bottom:8px;">Squad Camera Settings</div>
+          <div class="kpi-sub" style="margin-bottom:10px;">Auto-extracted from saved replay headers.</div>
+          <div class="table-wrap" id="camTable"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ TAB 6: SYNERGY & MOMENTUM ═══ -->
+    <section id="tab-synergy" class="tab-panel">
+      <div class="grid-4" id="momKpis"></div>
+      <div class="grid-2">
+        <div class="card"><div class="kpi-title" style="color:var(--green)">Goals by Minute (Scored vs. Conceded)</div><div class="chart-wrap-tall"><canvas id="cMinGoals"></canvas></div></div>
+        <div class="card"><div class="kpi-title" style="color:var(--blue)">Win Rate % by Squad Lineup</div><div class="chart-wrap-tall"><canvas id="cLineups"></canvas></div></div>
+      </div>
+      <div class="section-hdr"><span>Lineup Synergy Splits</span></div>
+      <div class="card table-wrap" id="synergyTable"></div>
+    </section>
+
+    <!-- ═══ TAB: TOURNAMENTS BRACKET TRACKER ═══ -->
+    <section id="tab-tournaments" class="tab-panel">
+      <div class="card" style="margin-bottom:14px;">
+        <div class="kpi-title" style="color:var(--amber)">Rocket League Tournament Runs &amp; Bracket Depth</div>
+        <div class="kpi-sub">Automatically groups consecutive 2s &amp; 3s Tournament matches (within 45 mins) into full bracket runs — from Top 32 all the way to Champions.</div>
+      </div>
+      <div class="grid-4" id="tournKpis"></div>
+      <div class="card" style="margin-bottom:16px;">
+        <div class="kpi-title" style="color:var(--blue);margin-bottom:8px;">Bracket Finish Distribution</div>
+        <div class="chart-wrap"><canvas id="cTournDist"></canvas></div>
+      </div>
+      <div class="section-hdr"><span>Tournament Run History</span></div>
+      <div class="card table-wrap" id="tournTable"></div>
+    </section>
+
+    <!-- ═══ TAB: SPOTIFY JAMZ ═══ -->
+    <section id="tab-spotify" class="tab-panel">
+      <div class="card" id="spotNowCard" style="margin-bottom:14px;border-color:rgba(34,197,94,0.45);background:linear-gradient(135deg, rgba(16,185,129,0.12), rgba(17,24,39,0.9));">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+          <div>
+            <div class="kpi-title" style="color:var(--green);">● NOW JAMMIN' ON SPOTIFY</div>
+            <div id="spotNowTitle" style="font-size:1.35rem;font-weight:900;color:#fff;margin-top:2px;">Nothing playing right now</div>
+            <div id="spotNowArtist" style="font-size:0.88rem;color:var(--muted);font-weight:600;">Play Spotify on PC while RL Overlay v3.5 is running to log your soundtrack.</div>
+          </div>
+          <div style="font-size:2rem;">🎧</div>
+        </div>
+      </div>
+      <div class="grid-4" id="spotKpis"></div>
+      <div class="card" style="margin-bottom:16px;">
+        <div class="kpi-title" style="color:var(--green);margin-bottom:8px;">Most Played Artists While Gaming</div>
+        <div class="chart-wrap"><canvas id="cSpotArtists"></canvas></div>
+      </div>
+      <div class="section-hdr"><span>Gaming Soundtrack Log (With Match Results)</span></div>
+      <div class="card table-wrap" id="spotifyTable"></div>
+    </section>
+
+    <!-- ═══ TAB 7: TROPHY CASE ═══ -->
+    <section id="tab-trophies" class="tab-panel">
+      <div class="grid-4" id="medalCards"></div>
+      <div class="grid-2">
+        <div class="card"><div class="kpi-title" style="color:var(--green)">Centers — Offensive Pressure</div><div class="chart-wrap"><canvas id="cCenters"></canvas></div></div>
+        <div class="card"><div class="kpi-title" style="color:var(--blue)">Clears — Defensive Relief</div><div class="chart-wrap"><canvas id="cClears"></canvas></div></div>
+      </div>
+      <div class="section-hdr"><span>Full Medal Cabinet by Player</span></div>
+      <div class="card table-wrap" id="trophyTable"></div>
+    </section>
+
+    <!-- ═══ TAB 8: RECORDS & HISTORY ═══ -->
+    <section id="tab-records" class="tab-panel">
+      <div class="section-hdr" style="margin-top:0;color:var(--amber);"><span>All-Time Single-Game Records &amp; Streaks</span></div>
+      <div class="grid-4" id="recordCards"></div>
+      <div class="section-hdr"><span>Clutch &amp; Overtime Performance</span></div>
+      <div class="grid-4" id="clutchKpis"></div>
+      <div class="card table-wrap" id="clutchTable" style="margin-bottom:14px;"></div>
+      <div class="section-hdr"><span>Recent Match History</span></div>
+      <div class="card table-wrap" id="matchesTable"></div>
+    </section>
+  </main>
 </div>
 
 <script>
 const DEFAULT_COLORS = {
-  "smiley jr": "#a855f7",
-  "itzderose": "#38bdf8",
-  "itzrubes": "#ef4444",
-  "itzdrubes": "#ef4444",
-  "other": "#2dd4bf"
+  "smiley jr": "#a855f7", "itzderose": "#38bdf8", "itzrubes": "#ef4444", "itzdrubes": "#ef4444", "other": "#2dd4bf"
 };
 const FALLBACK_PALETTE = ["#a855f7", "#38bdf8", "#ef4444", "#f97316", "#22c55e", "#14b8a6"];
 const MONTHS = ["Jan.","Feb.","Mar.","Apr.","May","Jun.","Jul.","Aug.","Sep.","Oct.","Nov.","Dec."];
+
+const ARENA_NAME_MAP = {
+  "stadium_p": "DFH Stadium", "stadium_foggy_p": "DFH Stadium (Stormy)", "stadium_day_p": "DFH Stadium (Day)",
+  "stadium_winter_p": "DFH Stadium (Snowy)", "stadium_race_day_p": "DFH Stadium (Circuit)",
+  "stadium_10a_p": "DFH Stadium (10th Anniversary)", "fni_stadium_p": "DFH Stadium (Anniversary)",
+  "eurostadium_p": "Mannfield", "eurostadium_night_p": "Mannfield (Night)", "eurostadium_rainy_p": "Mannfield (Stormy)",
+  "eurostadium_snownight_p": "Mannfield (Snowy)", "eurostadium_dusk_p": "Mannfield (Dusk)",
+  "cs_p": "Champions Field", "cs_day_p": "Champions Field (Day)", "cs_hw_p": "Champions Field (Haunted)",
+  "trainstation_p": "Urban Central", "trainstation_night_p": "Urban Central (Night)", "trainstation_dawn_p": "Urban Central (Dawn)",
+  "park_p": "Beckwith Park", "park_night_p": "Beckwith Park (Midnight)", "park_rainy_p": "Beckwith Park (Stormy)",
+  "utopiastadium_p": "Utopia Coliseum", "utopiastadium_dusk_p": "Utopia Coliseum (Dusk)", "utopiastadium_lux_p": "Utopia Coliseum (Gilded)",
+  "wasteland_p": "Wasteland", "wasteland_s_p": "Wasteland", "wasteland_night_p": "Wasteland (Night)", "wasteland_grs_p": "Wasteland (Pitched)",
+  "neotokyo_p": "Neo Tokyo", "neotokyo_standard_p": "Neo Tokyo", "neotokyo_arcade_p": "Neo Tokyo (Arcade)",
+  "underwater_p": "AquaDome", "underwater_grs_p": "AquaDome (Salty Shallows)",
+  "arc_p": "Starbase ARC", "arc_standard_p": "Starbase ARC", "farm_p": "Farmstead", "farm_night_p": "Farmstead (Night)",
+  "beach_p": "Salty Shores", "beach_night_p": "Salty Shores (Night)",
+  "chn_stadium_p": "Forbidden Temple", "chn_stadium_day_p": "Forbidden Temple (Day)", "ff_dusk_p": "Forbidden Temple (Fire & Ice)",
+  "music_p": "Neon Fields", "outlaw_p": "Deadeye Canyon", "outlaw_oasis_p": "Deadeye Canyon (Oasis)",
+  "street_p": "Sovereign Heights", "swoosh_p": "Estadio Vida", "woods_p": "Drift Woods", "futura_p": "Futura Garden",
+  "mall_day_p": "Mall (Day)", "mall_night_p": "Mall (Night)", "mall_p": "Mall",
+  "hoopsstadium_p": "Dunk House", "hoopsstreet_p": "The Block", "shattershot_p": "Core 707", "labs_galleon_p": "Galleon"
+};
+
+function formatArena(raw) {
+  const s = (raw || "").trim();
+  if (!s || s.toLowerCase() === "unknown") return "Unknown";
+  const k = s.toLowerCase();
+  if (ARENA_NAME_MAP[k]) return ARENA_NAME_MAP[k];
+  if (!s.includes("_")) return s;
+  const parts = s.replace(/_p$/i, "").split("_").filter(p => p && !["standard","std","s","v0","v2","v4","labs"].includes(p.toLowerCase()));
+  if (!parts.length) return s;
+  const pretty = parts.map(tok => {
+    const low = tok.toLowerCase();
+    if (low === "grs") return "Pitched";
+    if (low === "lux") return "Gilded";
+    if (low === "hw") return "Haunted";
+    return tok.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/\b\w/g, c => c.toUpperCase());
+  });
+  return pretty.length >= 2 ? `${pretty[0]} (${pretty.slice(1).join(" ")})` : pretty[0];
+}
 
 const EXPLORER_STATS = [
   "Total Goals","Goals / Game","Total Assists","Assists / Game","Total Saves","Saves / Game",
@@ -373,11 +651,11 @@ const EXPLORER_STATS = [
   "Avg Goal Speed (KM/H)","Avg Hit Power (KM/H)","Epic Saves","First Touches","Aerial Goals",
   "Exterminations","MVPs","Hat Tricks","Playmakers","Saviors","Centers","Clears","Long Goals",
   "Pool Shots","Bicycle Goals","Turtle Goals","Backwards Goals","Low Fives","High Fives",
-  "Kickoff Goals","Buzzer-Beaters","Own Goals"
+  "Kickoff Goals","Buzzer-Beaters","Own Goals","Avg Boost Held","Boost / Min (BPM)",
+  "Supersonic %","Avg Speed (KM/H)","Big Pads / Game","Small Pads / Game","Boost Overfill / Game","Boost Stolen / Game","Supersonic Burn / Game","Behind Ball %","Most Forward %","Most Back %","Avg Dist to Ball (m)","Avg Dist to Teammates (m)"
 ];
 
 let DATA = { meta: { team_name: "Rocky Road", players: ["Smiley JR","ItzDeRose","ItzRubes","Other"], colors: {} }, matches: [], goals: [], touches: [], crossbars: [] };
-let cam3d = { yaw: -0.68, pitch: 0.42, dragging: false, lastX: 0, lastY: 0, shots: [] };
 let state = { tf: "all", mode: "All Modes", activePlayers: new Set(), hmMode: "regions", explorerStat: EXPLORER_STATS[0] };
 const charts = {};
 
@@ -407,6 +685,7 @@ function daysAgoISO(n) {
   const d = new Date(Date.now() - n * 86400000);
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 }
+function getSessionStart() { return (DATA.meta && DATA.meta.session_started_at) || ""; }
 
 function computeImpact(p) {
   const gp = Math.max(1, p.gp);
@@ -426,7 +705,12 @@ function aggregatePlayers(rows, names) {
       epic_sv:0, first_t:0, aerial_g:0, exterm:0, team_goals_sum:0, ot_g:0, gwg:0,
       ot_w:0, ot_l:0, one_w:0, one_l:0, hat_tricks:0, playmakers:0, saviors:0, mvps:0,
       clears:0, centers:0, long_goals:0, pool_shots:0, bicycle_goals:0, turtle_goals:0,
-      backwards_goals:0, low_fives:0, high_fives:0, kickoff_goals:0, buzzer_beaters:0, own_goals:0
+      backwards_goals:0, low_fives:0, high_fives:0, kickoff_goals:0, buzzer_beaters:0, own_goals:0,
+      r_gp:0, avg_boost_sum:0, bpm_sum:0, big_pads:0, small_pads:0, boost_stolen:0,
+      zero_boost:0, full_boost:0, overfill:0, supersonic_sum:0, speed_sum:0, powerslides:0,
+      ground_sum:0, low_air_sum:0, high_air_sum:0,
+      super_burn_sum:0, slow_spd_sum:0, boost_spd_sum:0, ps_dur_sum:0,
+      behind_sum:0, in_front_sum:0, fwd_sum:0, back_sum:0, dist_ball_sum:0, dist_tm_sum:0, opp_half_sum:0
     };
   }
   for (const r of rows) {
@@ -447,6 +731,22 @@ function aggregatePlayers(rows, names) {
     p.ot_g += +(r.ot_goals||0); p.gwg += +(r.game_winning_goals||0);
     for (const mk of ["hat_tricks","playmakers","saviors","mvps","clears","centers","long_goals","pool_shots","bicycle_goals","turtle_goals","backwards_goals","low_fives","high_fives","kickoff_goals","buzzer_beaters","own_goals"]) {
       p[mk] += +(r[mk]||0);
+    }
+    if (r.has_replay) {
+      p.r_gp++;
+      p.avg_boost_sum += +(r.avg_boost||0); p.bpm_sum += +(r.boost_bpm||0);
+      p.big_pads += +(r.big_pads||0); p.small_pads += +(r.small_pads||0);
+      p.boost_stolen += +(r.boost_stolen||0); p.zero_boost += +(r.time_zero_boost||0);
+      p.full_boost += +(r.time_full_boost||0); p.overfill += +(r.boost_overfill||0);
+      p.supersonic_sum += +(r.supersonic_pct||0); p.speed_sum += +(r.avg_speed_kmh||0);
+      p.powerslides += +(r.powerslides||0);
+      p.ground_sum += +(r.pct_ground||0); p.low_air_sum += +(r.pct_low_air||0); p.high_air_sum += +(r.pct_high_air||0);
+      p.super_burn_sum += +(r.boost_while_supersonic||0); p.slow_spd_sum += +(r.pct_slow_speed||0);
+      p.boost_spd_sum += +(r.pct_boost_speed||0); p.ps_dur_sum += +(r.avg_powerslide_dur||0);
+      p.behind_sum += +(r.pct_behind_ball||0); p.in_front_sum += +(r.pct_in_front_ball||0);
+      p.fwd_sum += +(r.pct_most_forward||0); p.back_sum += +(r.pct_most_back||0);
+      p.dist_ball_sum += +(r.avg_dist_ball||0); p.dist_tm_sum += +(r.avg_dist_teammates||0);
+      p.opp_half_sum += +(r.pct_ball_opp_half||0);
     }
     if (r.overtime) { if (win) p.ot_w++; else p.ot_l++; }
     if (Math.abs(+(r.team_goals||0) - +(r.opp_goals||0)) === 1) { if (win) p.one_w++; else p.one_l++; }
@@ -489,6 +789,20 @@ function extractStat(p, s) {
     case "First Touches": return [p.first_t, String(p.first_t)];
     case "Aerial Goals": return [p.aerial_g, String(p.aerial_g)];
     case "Exterminations": return [p.exterm, String(p.exterm)];
+    case "Avg Boost Held": { const v = p.r_gp ? +(p.avg_boost_sum/p.r_gp).toFixed(1) : 0; return [v, p.r_gp ? v.toFixed(1) : "-"]; }
+    case "Boost / Min (BPM)": { const v = p.r_gp ? Math.round(p.bpm_sum/p.r_gp) : 0; return [v, p.r_gp ? String(v) : "-"]; }
+    case "Supersonic %": { const v = p.r_gp ? +(p.supersonic_sum/p.r_gp).toFixed(1) : 0; return [v, p.r_gp ? v.toFixed(1)+"%" : "-"]; }
+    case "Avg Speed (KM/H)": { const v = p.r_gp ? +(p.speed_sum/p.r_gp).toFixed(1) : 0; return [v, p.r_gp ? v.toFixed(1)+" KM/H" : "-"]; }
+    case "Big Pads / Game": { const v = p.r_gp ? +(p.big_pads/p.r_gp).toFixed(1) : 0; return [v, p.r_gp ? v.toFixed(1) : "-"]; }
+    case "Small Pads / Game": { const v = p.r_gp ? +(p.small_pads/p.r_gp).toFixed(1) : 0; return [v, p.r_gp ? v.toFixed(1) : "-"]; }
+    case "Boost Overfill / Game": { const v = p.r_gp ? Math.round(p.overfill/p.r_gp) : 0; return [v, p.r_gp ? String(v) : "-"]; }
+    case "Boost Stolen / Game": { const v = p.r_gp ? Math.round(p.boost_stolen/p.r_gp) : 0; return [v, p.r_gp ? String(v) : "-"]; }
+    case "Supersonic Burn / Game": { const v = p.r_gp ? Math.round(p.super_burn_sum/p.r_gp) : 0; return [v, p.r_gp ? String(v) : "-"]; }
+    case "Behind Ball %": { const v = p.r_gp ? +(p.behind_sum/p.r_gp).toFixed(1) : 0; return [v, p.r_gp ? v.toFixed(1)+"%" : "-"]; }
+    case "Most Forward %": { const v = p.r_gp ? +(p.fwd_sum/p.r_gp).toFixed(1) : 0; return [v, p.r_gp ? v.toFixed(1)+"%" : "-"]; }
+    case "Most Back %": { const v = p.r_gp ? +(p.back_sum/p.r_gp).toFixed(1) : 0; return [v, p.r_gp ? v.toFixed(1)+"%" : "-"]; }
+    case "Avg Dist to Ball (m)": { const v = p.r_gp ? +(p.dist_ball_sum/p.r_gp).toFixed(1) : 0; return [v, p.r_gp ? v.toFixed(1)+" m" : "-"]; }
+    case "Avg Dist to Teammates (m)": { const v = p.r_gp ? +(p.dist_tm_sum/p.r_gp).toFixed(1) : 0; return [v, p.r_gp ? v.toFixed(1)+" m" : "-"]; }
     default: {
       const m = {"MVPs":"mvps","Hat Tricks":"hat_tricks","Playmakers":"playmakers","Saviors":"saviors","Centers":"centers","Clears":"clears","Long Goals":"long_goals","Pool Shots":"pool_shots","Bicycle Goals":"bicycle_goals","Turtle Goals":"turtle_goals","Backwards Goals":"backwards_goals","Low Fives":"low_fives","High Fives":"high_fives","Kickoff Goals":"kickoff_goals","Buzzer-Beaters":"buzzer_beaters","Own Goals":"own_goals"};
       const v = p[m[s]] || 0;
@@ -497,9 +811,6 @@ function extractStat(p, s) {
   }
 }
 
-function getSessionStart() {
-  return (DATA.meta && DATA.meta.session_started_at) || "";
-}
 function filterByTimeMode(items, dateKey="date_str", modeKey="gamemode", ignoreTime=false) {
   const today = todayISO(), wAgo = daysAgoISO(6), sessStart = getSessionStart();
   return items.filter(it => {
@@ -544,13 +855,13 @@ function makeTable(containerId, headers, rows) {
   const playersLower = new Set((DATA.meta.players || []).map(x => x.toLowerCase()));
   let html = `<table><thead><tr>${headers.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>`;
   for (const r of rows) {
-    html += `<tr>${r.map((cell, ci) => {
+    html += `<tr>${r.map(cell => {
       const s = String(cell);
       let style = "";
-      if (playersLower.has(s.toLowerCase())) style = `color:${pColor(s)};font-weight:700;`;
-      else if (s.includes("→")) { const left = s.split("→")[0].trim(); if (playersLower.has(left.toLowerCase())) style = `color:${pColor(left)};font-weight:700;`; }
-      else if (s.startsWith("WIN")) style = "color:var(--green);font-weight:700;";
-      else if (s.startsWith("LOSS")) style = "color:var(--red);font-weight:700;";
+      if (playersLower.has(s.toLowerCase())) style = `color:${pColor(s)};font-weight:800;`;
+      else if (s.includes("→")) { const left = s.split("→")[0].trim(); if (playersLower.has(left.toLowerCase())) style = `color:${pColor(left)};font-weight:800;`; }
+      else if (s.startsWith("WIN")) style = "color:var(--green);font-weight:800;";
+      else if (s.startsWith("LOSS")) style = "color:var(--red);font-weight:800;";
       return `<td style="${style}">${s}</td>`;
     }).join("")}</tr>`;
   }
@@ -570,22 +881,327 @@ function makeKpis(containerId, items) {
 
 function drawChart(id, config) {
   if (charts[id]) charts[id].destroy();
-  charts[id] = new Chart(document.getElementById(id), config);
+  const el = document.getElementById(id);
+  if (el) charts[id] = new Chart(el, config);
 }
 
 function barConfig(labels, data, colors, yMax=null) {
   return {
     type: "bar",
-    data: { labels, datasets: [{ data, backgroundColor: colors, borderRadius: 6, maxBarThickness: 56 }] },
+    data: { labels, datasets: [{ data, backgroundColor: colors, borderRadius: 7, maxBarThickness: 52 }] },
     options: {
       responsive: true, maintainAspectRatio: false,
       plugins: { legend: { display: false } },
       scales: {
         x: { ticks: { color: "#cbd5e1", font: { weight: "700" } }, grid: { display: false } },
-        y: { beginAtZero: true, suggestedMax: yMax || undefined, ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } }
+        y: { beginAtZero: true, suggestedMax: yMax || undefined, ticks: { color: "#94a3b8" }, grid: { color: "rgba(30,41,59,0.65)" } }
       }
     }
   };
+}
+
+// ── THREE.JS 3D STADIUM TRAJECTORY VIEW ──
+let threeCtx = null;
+function initThreeStadium() {
+  const container = document.getElementById("threeContainer");
+  if (!container || typeof THREE === "undefined") return;
+  const w = container.clientWidth || 500, h = container.clientHeight || 320;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(44, w / h, 0.5, 500);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setSize(w, h);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  container.appendChild(renderer.domElement);
+
+  const FW = 40.96, FL = 51.20, GH = 6.43, GW = 8.93;
+  // Neon pitch grid
+  const pitchMat = new THREE.LineBasicMaterial({ color: 0x334155 });
+  const pitchPts = [
+    new THREE.Vector3(-FW, 0, -FL), new THREE.Vector3(FW, 0, -FL),
+    new THREE.Vector3(FW, 0, FL), new THREE.Vector3(-FW, 0, FL), new THREE.Vector3(-FW, 0, -FL)
+  ];
+  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pitchPts), pitchMat));
+  // Midfield line & circle
+  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-FW,0,0), new THREE.Vector3(FW,0,0)]), new THREE.LineBasicMaterial({ color: 0x1e293b })));
+  const circlePts = [];
+  for (let i = 0; i <= 48; i++) { const a = (i/48)*Math.PI*2; circlePts.push(new THREE.Vector3(Math.cos(a)*9, 0, Math.sin(a)*9)); }
+  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(circlePts), new THREE.LineBasicMaterial({ color: 0x1e293b })));
+
+  // Attacking goal frame at -Z (forward)
+  const gMat = new THREE.LineBasicMaterial({ color: 0x22c55e });
+  const gPts = [
+    new THREE.Vector3(-GW, 0, -FL), new THREE.Vector3(-GW, GH, -FL),
+    new THREE.Vector3(GW, GH, -FL), new THREE.Vector3(GW, 0, -FL)
+  ];
+  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(gPts), gMat));
+
+  // Defending goal frame at +Z
+  const dMat = new THREE.LineBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.45 });
+  const dPts = [
+    new THREE.Vector3(-GW, 0, FL), new THREE.Vector3(-GW, GH, FL),
+    new THREE.Vector3(GW, GH, FL), new THREE.Vector3(GW, 0, FL)
+  ];
+  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(dPts), dMat));
+
+  const shotsGroup = new THREE.Group();
+  scene.add(shotsGroup);
+
+  const orbit = { yaw: -0.6, pitch: 0.48, dist: 128, dragging: false, lx: 0, ly: 0 };
+  container.addEventListener("mousedown", e => { orbit.dragging = true; orbit.lx = e.clientX; orbit.ly = e.clientY; });
+  window.addEventListener("mouseup", () => { orbit.dragging = false; });
+  window.addEventListener("mousemove", e => {
+    if (!orbit.dragging) return;
+    orbit.yaw -= (e.clientX - orbit.lx) * 0.008;
+    orbit.pitch = Math.max(0.12, Math.min(1.4, orbit.pitch + (e.clientY - orbit.ly) * 0.008));
+    orbit.lx = e.clientX; orbit.ly = e.clientY;
+  });
+
+  function animate() {
+    requestAnimationFrame(animate);
+    if (!orbit.dragging) orbit.yaw += 0.0018;
+    camera.position.x = Math.sin(orbit.yaw) * Math.cos(orbit.pitch) * orbit.dist;
+    camera.position.y = Math.sin(orbit.pitch) * orbit.dist;
+    camera.position.z = Math.cos(orbit.yaw) * Math.cos(orbit.pitch) * orbit.dist;
+    camera.lookAt(0, 2, -10);
+    renderer.render(scene, camera);
+  }
+  animate();
+  threeCtx = { scene, camera, renderer, shotsGroup, container };
+  window.addEventListener("resize", () => {
+    const nw = container.clientWidth || 500, nh = container.clientHeight || 320;
+    camera.aspect = nw / nh; camera.updateProjectionMatrix(); renderer.setSize(nw, nh);
+  });
+}
+
+function updateThreeShots(squadShots) {
+  if (!threeCtx) return;
+  const { shotsGroup } = threeCtx;
+  while (shotsGroup.children.length) shotsGroup.remove(shotsGroup.children[0]);
+
+  const FL = 51.20, GH = 6.43;
+  const valid = squadShots.filter(g => +(g.shot_distance_m||0) > 0);
+  document.getElementById("threeBadge").textContent = valid.length ? `${valid.length} 3D Shots • Drag to Orbit` : "Three.js • Awaiting 3D Shots";
+
+  for (const g of valid.slice(0, 60)) {
+    const col = new THREE.Color(pColor(g.scorer));
+    const flip = +(g.impact_y||0) < 0 ? -1 : 1;
+    const ox = +(g.origin_x||0) * flip / 100;
+    const oz = -(+(g.origin_y||0) * flip / 100);
+    const oy = Math.max(0.3, +(g.origin_z||0) / 100);
+    const ix = +(g.impact_x||0) * flip / 100;
+    const iy = Math.max(0.3, Math.min(GH, +(g.impact_z||0) / 100));
+
+    // Curved arc trajectory
+    const mid = new THREE.Vector3((ox+ix)/2, Math.max(oy, iy) + 2.2, (oz - FL)/2);
+    const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(ox, oy, oz), mid, new THREE.Vector3(ix, iy, -FL));
+    const pts = curve.getPoints(18);
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.85 }));
+    shotsGroup.add(line);
+
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.95, 10, 10), new THREE.MeshBasicMaterial({ color: col }));
+    dot.position.set(ox, oy, oz);
+    shotsGroup.add(dot);
+  }
+}
+
+// ── RENDER SQUAD HUB (MOCKUP MAIN VIEW) ──
+function renderHub(pList, filteredRows, matches, squadGoals) {
+  const pSorted = [...pList].sort((a,b) => b.impact - a.impact);
+  const corePlayers = pSorted.filter(p => p.name !== "Other");
+  const displayCards = corePlayers.length ? corePlayers : pSorted;
+
+  // 1. Squad Profile Cards + 10-match sparklines
+  const grid = document.getElementById("profileCardsGrid");
+  grid.innerHTML = displayCards.map((p, idx) => {
+    const col = pColor(p.name);
+    const initials = p.name.split(/\s+/).map(x => x[0]).join("").slice(0,2).toUpperCase();
+    const gp = Math.max(1, p.gp);
+    const wr = p.gp ? Math.round(p.w / p.gp * 100) : 0;
+    const roleTag = p.g/gp >= 1.2 ? "Primary Striker" : (p.sv/gp >= 1.8 ? "Defensive Anchor" : (p.a/gp >= 0.8 ? "Playmaker" : "All-Rounder"));
+    return `
+      <div class="profile-card" style="border-color:${col}55; box-shadow: 0 8px 28px ${col}14;">
+        <div class="prof-top">
+          <div class="avatar-ring" style="border-color:${col}; box-shadow:0 0 16px ${col}55;">
+            <img src="./avatars/${p.name.toLowerCase().replace(/\s+/g,'_')}.png" onerror="this.style.display='none';this.parentElement.textContent='${initials}'" />
+          </div>
+          <div class="prof-meta">
+            <div class="prof-name" style="color:${col}">${p.name}</div>
+            <div class="prof-role">${roleTag} • ${p.gp} GP (${wr}% WR)</div>
+          </div>
+          <div class="prof-impact">
+            <div class="num" style="color:${col}">${p.impact.toFixed(1)}</div>
+            <div class="lbl">Impact</div>
+          </div>
+        </div>
+        <div class="impact-bar-bg">
+          <div class="impact-bar-fill" style="width:${Math.min(100, p.impact)}%; background:linear-gradient(90deg, ${col}88, ${col});"></div>
+        </div>
+        <div class="prof-stats-row">
+          <div><div class="sv">${p.g}</div><div class="sl">Goals</div></div>
+          <div><div class="sv">${p.a}</div><div class="sl">Assists</div></div>
+          <div><div class="sv">${p.sv}</div><div class="sl">Saves</div></div>
+          <div><div class="sv">${p.demos}</div><div class="sl">Demos</div></div>
+        </div>
+        <div class="spark-wrap"><canvas id="spark_${idx}"></canvas></div>
+      </div>
+    `;
+  }).join("");
+
+  displayCards.forEach((p, idx) => {
+    const col = pColor(p.name);
+    const recent10 = filteredRows.filter(r => r.player_name === p.name).slice(0, 10).reverse();
+    const vals = recent10.map(r => +(r.score || 0));
+    drawChart(`spark_${idx}`, {
+      type: "line",
+      data: {
+        labels: recent10.map((_, i) => `G${i+1}`),
+        datasets: [{
+          data: vals.length ? vals : [0, 0],
+          borderColor: col, backgroundColor: `${col}28`, fill: true,
+          tension: 0.35, pointRadius: 2.5, pointBackgroundColor: col, borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.parsed.y} pts` } } },
+        scales: { x: { display: false }, y: { display: false, beginAtZero: true } }
+      }
+    });
+  });
+
+  // 2. Squad Radar Chart (Offense / Playmaking / Defense / Disruption / Score)
+  const radarSets = displayCards.slice(0, 3).map(p => {
+    const gp = Math.max(1, p.gp);
+    const [r,g,b] = hexToRgb(pColor(p.name));
+    return {
+      label: p.name,
+      data: [
+        Math.min(100, (p.g / gp) * 45),
+        Math.min(100, (p.a / gp) * 65),
+        Math.min(100, (p.sv / gp) * 40),
+        Math.min(100, (p.demos / gp) * 45),
+        Math.min(100, (p.score / gp) / 6.5)
+      ],
+      borderColor: pColor(p.name),
+      backgroundColor: `rgba(${r},${g},${b},0.22)`,
+      borderWidth: 2, pointRadius: 3
+    };
+  });
+  drawChart("cHubRadar", {
+    type: "radar",
+    data: { labels: ["Scoring", "Playmaking", "Defense", "Demos", "Score/G"], datasets: radarSets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: "bottom", labels: { color: "#e2e8f0", font: { size: 11, weight: "700" } } } },
+      scales: {
+        r: {
+          min: 0, max: 100,
+          grid: { color: "rgba(51,65,85,0.5)" }, angleLines: { color: "rgba(51,65,85,0.5)" },
+          pointLabels: { color: "#cbd5e1", font: { size: 10, weight: "700" } },
+          ticks: { display: false }
+        }
+      }
+    }
+  });
+
+  // 2b. Gradient Horizontal Bars (Boost & Flight if replay data exists, else Shooting / GP% / Win Rate / Top Speed)
+  const withR = pList.filter(p => p.r_gp > 0);
+  const gradBox = document.getElementById("hubGradBars");
+  if (withR.length) {
+    const avgB = withR.reduce((s,p) => s + p.avg_boost_sum/p.r_gp, 0) / withR.length;
+    const avgBpm = withR.reduce((s,p) => s + p.bpm_sum/p.r_gp, 0) / withR.length;
+    const avgSup = withR.reduce((s,p) => s + p.supersonic_sum/p.r_gp, 0) / withR.length;
+    const avgAir = withR.reduce((s,p) => s + (p.low_air_sum + p.high_air_sum)/p.r_gp, 0) / withR.length;
+    const bars = [
+      ["Avg Boost Held", `${avgB.toFixed(1)}`, Math.min(100, avgB), "linear-gradient(90deg,#a855f7,#38bdf8)"],
+      ["Boost Usage (BPM)", `${Math.round(avgBpm)}`, Math.min(100, avgBpm / 5), "linear-gradient(90deg,#38bdf8,#2dd4bf)"],
+      ["Supersonic Uptime", `${avgSup.toFixed(1)}%`, Math.min(100, avgSup * 2.5), "linear-gradient(90deg,#a855f7,#ec4899)"],
+      ["Air Time %", `${avgAir.toFixed(1)}%`, Math.min(100, avgAir * 2), "linear-gradient(90deg,#f59e0b,#ef4444)"]
+    ];
+    gradBox.innerHTML = bars.map(([l, v, pct, g]) => `
+      <div class="grad-bar-item">
+        <div class="grad-bar-hdr"><span style="color:var(--muted)">${l}</span><span>${v}</span></div>
+        <div class="grad-bar-track"><div class="grad-bar-fill" style="width:${pct.toFixed(1)}%;background:${g};"></div></div>
+      </div>
+    `).join("");
+  } else {
+    const totG = filteredRows.reduce((s,r) => s + +(r.goals||0), 0);
+    const totSh = filteredRows.reduce((s,r) => s + +(r.shots||0), 0);
+    const shPct = totSh ? (totG / totSh * 100) : 0;
+    const maxKmh = mphToKmh(filteredRows.reduce((m,r) => Math.max(m, +(r.max_goal_speed_mph||0)), 0));
+    const avgImp = pList.length ? pList.reduce((s,p) => s + p.impact, 0) / pList.length : 0;
+    const wins = matches.filter(m => m.result === "Win").length;
+    const wr = matches.length ? (wins / matches.length * 100) : 0;
+    const bars = [
+      ["Squad Win Rate", `${wr.toFixed(1)}%`, wr, "linear-gradient(90deg,#22c55e,#38bdf8)"],
+      ["Avg Squad Impact", `${avgImp.toFixed(1)}`, avgImp, "linear-gradient(90deg,#a855f7,#38bdf8)"],
+      ["Squad Shooting %", `${shPct.toFixed(1)}%`, Math.min(100, shPct * 1.6), "linear-gradient(90deg,#f59e0b,#ef4444)"],
+      ["Peak Goal Speed", `${maxKmh.toFixed(1)} KM/H`, Math.min(100, maxKmh / 1.4), "linear-gradient(90deg,#38bdf8,#2dd4bf)"]
+    ];
+    gradBox.innerHTML = bars.map(([l, v, pct, g]) => `
+      <div class="grad-bar-item">
+        <div class="grad-bar-hdr"><span style="color:var(--muted)">${l}</span><span>${v}</span></div>
+        <div class="grad-bar-track"><div class="grad-bar-fill" style="width:${pct.toFixed(1)}%;background:${g};"></div></div>
+      </div>
+    `).join("") + `<div style="font-size:0.7rem;color:var(--muted);margin-top:4px;">Save a replay in-game to unlock live Boost &amp; Supersonic bars here.</div>`;
+  }
+
+  // 3. Three.js 3D Shot Trajectories
+  updateThreeShots(squadGoals);
+
+  // 4a. Last 5 Matches
+  makeTable("hubLast5Table",
+    ["Arena", "Mode", "Result", "Score", "Squad Line"],
+    matches.slice(0, 5).map(m => [
+      m.arena, m.gamemode, `${m.result.toUpperCase()}${m.overtime ? " (OT)" : ""}`,
+      `${m.team_goals} - ${m.opp_goals}`,
+      m.players.map(p => `${p.player_name}: ${p.goals}G ${p.assists}A ${p.saves}Sv`).join(" | ")
+    ])
+  );
+
+  // 4b. Recent Event Log (latest squad goals)
+  const feed = document.getElementById("hubEventFeed");
+  if (!squadGoals.length) {
+    feed.innerHTML = `<div style="color:var(--muted);font-size:0.82rem;padding:12px;">No goal events in current filter.</div>`;
+  } else {
+    feed.innerHTML = squadGoals.slice(0, 14).map(g => {
+      const col = pColor(g.scorer);
+      const kmh = mphToKmh(g.goal_speed_mph);
+      const astTxt = g.assister ? ` <span style="color:var(--muted)">(ast: ${g.assister})</span>` : "";
+      const badge = g.overtime ? `<span class="event-badge" style="background:rgba(245,158,11,0.2);color:var(--amber);">OT</span>` :
+                    (g.is_buzzer_beater ? `<span class="event-badge" style="background:rgba(168,85,247,0.2);color:var(--purple);">CLUTCH</span>` : "");
+      return `
+        <div class="event-row">
+          <span class="event-time">${(g.timestamp||"").slice(11,16) || prettyDate(g.date_str)}</span>
+          <div style="flex:1;">
+            <strong style="color:${col}">${g.scorer}</strong> scored${astTxt}
+            <div style="font-size:0.72rem;color:var(--muted);">${g.arena} • ${kmh > 0 ? kmh.toFixed(1)+" KM/H" : g.gamemode}</div>
+          </div>
+          ${badge}
+        </div>
+      `;
+    }).join("");
+  }
+
+  // Core Charts
+  const pNames = pList.map(p => p.name), pCols = pNames.map(pColor);
+  drawChart("cPts", barConfig(pNames, pList.map(p => p.gp ? Math.round(p.score / p.gp) : 0), pCols));
+  drawChart("cGasGrouped", {
+    type: "bar",
+    data: {
+      labels: pNames,
+      datasets: [
+        { label: "Goals", data: pList.map(p => p.g), backgroundColor: "#38bdf8", borderRadius: 5 },
+        { label: "Assists", data: pList.map(p => p.a), backgroundColor: "#a855f7", borderRadius: 5 },
+        { label: "Saves", data: pList.map(p => p.sv), backgroundColor: "#f59e0b", borderRadius: 5 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: "#e2e8f0", font: { weight: "700" } } } },
+      scales: { x: { ticks: { color: "#cbd5e1" }, grid: { display: false } }, y: { beginAtZero: true, ticks: { color: "#94a3b8" }, grid: { color: "rgba(30,41,59,0.65)" } } }
+    }
+  });
 }
 
 function renderAll() {
@@ -599,172 +1215,93 @@ function renderAll() {
     .filter(r => selLower.has((r.player_name||"").toLowerCase()));
   const matches = groupMatches(filteredRows);
 
-  let pList = aggregatePlayers(filteredRows, selNames);
-  pList = pList.filter(p => !(p.name === "Other" && p.gp === 0));
+  let pList = aggregatePlayers(filteredRows, selNames).filter(p => !(p.name === "Other" && p.gp === 0));
 
-  // ── 1. OVERVIEW ──
+  // Update Top Header Pills
   const wins = matches.filter(m => m.result === "Win").length;
   const losses = matches.filter(m => m.result === "Loss").length;
   const tot = wins + losses;
-  const wr = tot ? (wins/tot*100).toFixed(1) : "0.0";
-  let streak = "No games yet";
-  if (matches.length) {
-    const f = matches[0].result; let c = 0;
-    for (const m of matches) { if (m.result === f) c++; else break; }
-    streak = `${c}${f === "Win" ? "W" : "L"} Streak`;
-  }
-  const totG = filteredRows.reduce((s,r) => s + +(r.goals||0), 0);
-  const totSh = filteredRows.reduce((s,r) => s + +(r.shots||0), 0);
-  const totD = filteredRows.reduce((s,r) => s + +(r.demos||0), 0);
-  const totCb = filteredRows.reduce((s,r) => s + +(r.crossbar_hits||0), 0);
-  const maxMph = filteredRows.reduce((m,r) => Math.max(m, +(r.max_goal_speed_mph||0)), 0);
+  const wr = tot ? Math.round(wins / tot * 100) : 0;
+  const avgImp = pList.length ? (pList.reduce((s,p) => s + p.impact, 0) / pList.length).toFixed(1) : "--";
+  const gf = matches.reduce((s,m) => s + m.team_goals, 0);
+  const ga = matches.reduce((s,m) => s + m.opp_goals, 0);
 
-  makeKpis("ovKpis", [
-    { title: "Squad Record", val: `${wins}W - ${losses}L`, sub: `${tot} matches logged`, color: "var(--green)" },
-    { title: "Win Rate & Streak", val: `${wr}%`, sub: streak, color: "var(--blue)" },
-    { title: "Team Offense", val: `${totG} Goals`, sub: `${totSh ? (totG/totSh*100).toFixed(1) : "0.0"}% shooting (${totSh} shots)`, color: "var(--amber)" },
-    { title: "Chaos & Speed", val: `${totD} Demos`, sub: `${totCb} crossbars | Max ${mphToKmh(maxMph).toFixed(1)} KM/H`, color: "var(--purple)" }
-  ]);
+  document.getElementById("hdrWr").textContent = tot ? `${wr}%` : "--%";
+  document.getElementById("hdrImp").textContent = avgImp;
+  document.getElementById("hdrGf").textContent = String(gf);
+  document.getElementById("hdrGa").textContent = String(ga);
+  const tfText = state.tf === "session" ? "LAST SESSION" : (state.tf === "today" ? "TODAY" : (state.tf === "7d" ? "LAST 7 DAYS" : "ALL TIME"));
+  document.getElementById("sessionSubtitle").textContent = `SQUAD ANALYTICS DASHBOARD • ${tfText} (${wins}W - ${losses}L) • ${state.mode.toUpperCase()}`;
 
-  drawChart("cWinPie", {
-    type: "doughnut",
-    data: {
-      labels: [`Wins (${wins})`, `Losses (${losses})`],
-      datasets: [{ data: tot ? [wins, losses] : [1], backgroundColor: tot ? ["#22c55e","#ef4444"] : ["#1e293b"], borderColor: "#111827", borderWidth: 3 }]
-    },
-    options: { responsive: true, maintainAspectRatio: false, cutout: "60%", plugins: { legend: { labels: { color: "#f8fafc", font: { weight: "700" } } } } }
-  });
+  const squadGoals = filterByTimeMode(DATA.goals, "date_str", "gamemode", false)
+    .filter(g => selLower.has((g.scorer||"").toLowerCase()));
 
-  const pNames = pList.map(p => p.name);
-  const pCols = pNames.map(pColor);
-  drawChart("cPts", barConfig(pNames, pList.map(p => p.gp ? Math.round(p.score / p.gp) : 0), pCols));
-  drawChart("cGoals", barConfig(pNames, pList.map(p => p.g), pCols));
-  drawChart("cAssists", barConfig(pNames, pList.map(p => p.a), pCols));
-  drawChart("cSaves", barConfig(pNames, pList.map(p => p.sv), pCols));
+  // 1. Hub
+  renderHub(pList, filteredRows, matches, squadGoals);
 
-  const pSorted = [...pList].sort((a,b) => b.impact - a.impact);
-  makeTable("ovPlayerTable",
-    ["Player","Impact","GP (W-L)","Avg Pts","G / A / Sv","Shot%","GP%","Demos (Diff)","Crossbars","Max KM/H","EpicSv"],
-    pSorted.map(p => {
-      const diff = p.demos - p.demoed;
-      return [
-        p.name, p.impact.toFixed(1), `${p.gp} (${p.w}-${p.gp-p.w})`, p.gp ? Math.round(p.score/p.gp) : 0,
-        `${p.g}/${p.a}/${p.sv}`, p.sh ? Math.round(p.g/p.sh*100)+"%" : "-",
-        p.team_goals_sum ? Math.min(100, Math.round((p.g+p.a)/p.team_goals_sum*100))+"%" : "-",
-        `${p.demos} (${diff >= 0 ? "+"+diff : diff})`, p.cb,
-        p.max_mph ? mphToKmh(p.max_mph).toFixed(1) : "-", p.epic_sv
-      ];
-    })
-  );
-
-  // Wins vs. Losses Splits ("Empty Stats" Check)
-  const winRows = filteredRows.filter(r => r.result === "Win");
-  const lossRows = filteredRows.filter(r => r.result === "Loss");
-  const pWinMap = Object.fromEntries(aggregatePlayers(winRows, selNames).map(p => [p.name, p]));
-  const pLossMap = Object.fromEntries(aggregatePlayers(lossRows, selNames).map(p => [p.name, p]));
+  // Wins vs Losses Splits
+  const pWinMap = Object.fromEntries(aggregatePlayers(filteredRows.filter(r => r.result === "Win"), selNames).map(p => [p.name, p]));
+  const pLossMap = Object.fromEntries(aggregatePlayers(filteredRows.filter(r => r.result === "Loss"), selNames).map(p => [p.name, p]));
   const splitRows = [];
-  for (const p of pSorted) {
-    const pw = pWinMap[p.name] || { gp:0, score:0, g:0, a:0, sv:0, sh:0, demos:0 };
-    const pl = pLossMap[p.name] || { gp:0, score:0, g:0, a:0, sv:0, sh:0, demos:0 };
-    const fmt = (obj) => {
-      if (!obj.gp) return ["0", "-", "-", "-", "-", "-"];
-      return [
-        String(obj.gp),
-        String(Math.round(obj.score / obj.gp)),
-        (obj.g / obj.gp).toFixed(2),
-        (obj.a / obj.gp).toFixed(2),
-        (obj.sv / obj.gp).toFixed(2),
-        obj.sh ? Math.round(obj.g / obj.sh * 100) + "%" : "-"
-      ];
-    };
-    const wArr = fmt(pw), lArr = fmt(pl);
-    splitRows.push([p.name, "WIN", ...wArr]);
-    splitRows.push([p.name, "LOSS", ...lArr]);
+  for (const p of [...pList].sort((a,b) => b.impact - a.impact)) {
+    const fmt = obj => !obj || !obj.gp ? ["0","-","-","-","-","-"] : [
+      String(obj.gp), String(Math.round(obj.score/obj.gp)), (obj.g/obj.gp).toFixed(2),
+      (obj.a/obj.gp).toFixed(2), (obj.sv/obj.gp).toFixed(2), obj.sh ? Math.round(obj.g/obj.sh*100)+"%" : "-"
+    ];
+    splitRows.push([p.name, "WIN", ...fmt(pWinMap[p.name])]);
+    splitRows.push([p.name, "LOSS", ...fmt(pLossMap[p.name])]);
   }
   makeTable("ovSplitsTable", ["Player","Split","GP","Avg Pts","Goals/G","Assists/G","Saves/G","Shot%"], splitRows);
 
-  // Daily breakdown
-  const byDay = {};
-  for (const m of matches) {
-    const d = m.date_str;
-    if (!byDay[d]) byDay[d] = { w:0, l:0, g:0, a:0, sv:0, demos:0, cb:0 };
-    if (m.result === "Win") byDay[d].w++; else byDay[d].l++;
-    for (const r of m.players) { byDay[d].g += +(r.goals||0); byDay[d].a += +(r.assists||0); byDay[d].sv += +(r.saves||0); byDay[d].demos += +(r.demos||0); byDay[d].cb += +(r.crossbar_hits||0); }
-  }
-  makeTable("ovDailyTable",
-    ["Date","Record","Win %","Goals","Assists","Saves","Demos","Crossbars"],
-    Object.keys(byDay).sort().reverse().slice(0,14).map(d => {
-      const v = byDay[d], t = v.w + v.l;
-      return [prettyDate(d), `${v.w}W - ${v.l}L`, t ? (v.w/t*100).toFixed(1)+"%" : "0%", v.g, v.a, v.sv, v.demos, v.cb];
-    })
-  );
-
-  // ── 2. STAT EXPLORER ──
+  // Other Tabs
   renderExplorer(pList, filteredRows);
-
-  // ── 3. CHEMISTRY & SHOT CHART ──
   renderChemistry(selNames, selLower);
-
-  // ── 4. FIELD TOUCH HEATMAP ──
   renderHeatmap(selNames, selLower);
-
-  // ── 5. SYNERGY & MOMENTUM ──
+  renderBoost(pList);
+  renderPositioning(pList);
   renderSynergy(matches);
-
-  // ── 6. TROPHY CASE ──
+  renderTournaments(allTimeRows);
+  renderSpotify();
   renderTrophies(pList);
-
-  // ── 7. RECORDS & MATCHES ──
   renderRecords(allTimeRows, matches, pList);
 }
 
 function renderExplorer(pList, filteredRows) {
   const sName = state.explorerStat;
-  const scored = pList.map(p => { const [v, lbl] = extractStat(p, sName); return { name: p.name, v, lbl, gp: p.gp }; })
-    .sort((a,b) => b.v - a.v);
+  const scored = pList.map(p => { const [v, lbl] = extractStat(p, sName); return { name: p.name, v, lbl, gp: p.gp }; }).sort((a,b) => b.v - a.v);
   document.getElementById("expLeader").textContent = (scored.length && scored.some(x => x.gp > 0))
-    ? `Squad Leader in ${sName}: ${scored[0].name} (${scored[0].lbl})`
-    : `No match data yet for ${sName}`;
+    ? `Squad Leader in ${sName}: ${scored[0].name} (${scored[0].lbl})` : `No match data yet for ${sName}`;
 
-  const hasNeg = scored.some(x => x.v < 0);
-  if (hasNeg) {
+  if (scored.some(x => x.v < 0)) {
     drawChart("cExpPie", barConfig(scored.map(x => x.name), scored.map(x => x.v), scored.map(x => pColor(x.name))));
   } else {
     const pos = scored.filter(x => x.v > 0);
     drawChart("cExpPie", {
-      type: "pie",
+      type: "doughnut",
       data: {
         labels: pos.length ? pos.map(x => `${x.name} (${x.lbl})`) : ["No Data"],
         datasets: [{ data: pos.length ? pos.map(x => x.v) : [1], backgroundColor: pos.length ? pos.map(x => pColor(x.name)) : ["#1e293b"], borderColor: "#111827", borderWidth: 2 }]
       },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { color: "#f8fafc", font: { weight: "700" } } } } }
+      options: { responsive: true, maintainAspectRatio: false, cutout: "55%", plugins: { legend: { position: "bottom", labels: { color: "#f8fafc", font: { weight: "700" } } } } }
     });
   }
 
   const byDate = {};
   for (const r of filteredRows) { if (r.date_str) (byDate[r.date_str] ||= []).push(r); }
   const dates = Object.keys(byDate).sort().slice(-14);
-  const datasets = pList.map(p => ({
-    label: p.name,
-    borderColor: pColor(p.name),
-    backgroundColor: pColor(p.name),
-    tension: 0.25,
-    spanGaps: true,
-    data: dates.map(d => {
-      const dp = aggregatePlayers(byDate[d], [p.name])[0];
-      return dp.gp > 0 ? extractStat(dp, sName)[0] : null;
-    })
-  }));
   drawChart("cExpLine", {
     type: "line",
-    data: { labels: dates.map(prettyDate), datasets },
+    data: {
+      labels: dates.map(prettyDate),
+      datasets: pList.map(p => ({
+        label: p.name, borderColor: pColor(p.name), backgroundColor: pColor(p.name), tension: 0.28, spanGaps: true,
+        data: dates.map(d => { const dp = aggregatePlayers(byDate[d], [p.name])[0]; return dp.gp > 0 ? extractStat(dp, sName)[0] : null; })
+      }))
+    },
     options: {
       responsive: true, maintainAspectRatio: false,
       plugins: { legend: { labels: { color: "#f8fafc", font: { weight: "700" } } } },
-      scales: {
-        x: { ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } },
-        y: { ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } }
-      }
+      scales: { x: { ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } }, y: { ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } } }
     }
   });
   makeTable("expTable", ["Rank","Player",sName,"Games Played"], scored.map((s,i) => [`#${i+1}`, s.name, s.lbl, s.gp]));
@@ -781,8 +1318,7 @@ function renderChemistry(selNames, selLower) {
   for (const g of goals) {
     const sc = g.scorer || "", ast = g.assister || "";
     if (activeSet.has(sc.toLowerCase()) && activeSet.has(ast.toLowerCase()) && sc !== ast) {
-      const k = `${ast}|||${sc}`;
-      pairs[k] = (pairs[k] || 0) + 1;
+      const k = `${ast}|||${sc}`; pairs[k] = (pairs[k] || 0) + 1;
       if (+(g.goal_speed_mph||0) > 0) (pairSpds[k] ||= []).push(+g.goal_speed_mph);
       if (ast in astTot) astTot[ast]++;
     }
@@ -790,32 +1326,22 @@ function renderChemistry(selNames, selLower) {
   const ranked = Object.entries(pairs).sort((a,b) => b[1] - a[1]);
   const topPm = Object.entries(astTot).sort((a,b) => b[1] - a[1])[0];
 
-  // Draw Goal Net Hit Map on HTML5 Canvas
   const canvas = document.getElementById("goalNetCanvas");
   const ctx = canvas.getContext("2d");
   const W = canvas.width, H = canvas.height;
-  ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = "#0b1220";
-  ctx.fillRect(0, 0, W, H);
+  ctx.clearRect(0, 0, W, H); ctx.fillStyle = "#0b1220"; ctx.fillRect(0, 0, W, H);
 
-  const padX = 56, padTop = 36, padBot = 36;
-  const gW = W - padX * 2, gH = H - padTop - padBot;
+  const padX = 56, padTop = 36, padBot = 36, gW = W - padX*2, gH = H - padTop - padBot;
   const GOAL_HALF_W = 893, GOAL_H = 643;
   const toCx = x => padX + ((x + GOAL_HALF_W) / (2 * GOAL_HALF_W)) * gW;
   const toCy = z => padTop + (1 - (z / GOAL_H)) * gH;
 
-  // Net mesh
   ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 1;
   for (let i = 0; i <= 12; i++) { const x = padX + (i/12)*gW; ctx.beginPath(); ctx.moveTo(x, padTop); ctx.lineTo(x, padTop+gH); ctx.stroke(); }
   for (let j = 0; j <= 6; j++) { const y = padTop + (j/6)*gH; ctx.beginPath(); ctx.moveTo(padX, y); ctx.lineTo(padX+gW, y); ctx.stroke(); }
-
-  // 6-zone dashed dividers
-  ctx.save(); ctx.setLineDash([6, 6]); ctx.strokeStyle = "#334155"; ctx.lineWidth = 1.5;
+  ctx.save(); ctx.setLineDash([6,6]); ctx.strokeStyle = "#334155"; ctx.lineWidth = 1.5;
   for (const frac of [1/3, 2/3]) { ctx.beginPath(); ctx.moveTo(padX + frac*gW, padTop); ctx.lineTo(padX + frac*gW, padTop+gH); ctx.stroke(); }
-  ctx.beginPath(); ctx.moveTo(padX, padTop + gH/2); ctx.lineTo(padX+gW, padTop + gH/2); ctx.stroke();
-  ctx.restore();
-
-  // Posts & crossbar
+  ctx.beginPath(); ctx.moveTo(padX, padTop+gH/2); ctx.lineTo(padX+gW, padTop+gH/2); ctx.stroke(); ctx.restore();
   ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.moveTo(padX, padTop+gH); ctx.lineTo(padX, padTop); ctx.lineTo(padX+gW, padTop); ctx.lineTo(padX+gW, padTop+gH); ctx.stroke();
   ctx.strokeStyle = "#22c55e"; ctx.lineWidth = 3;
@@ -824,179 +1350,77 @@ function renderChemistry(selNames, selLower) {
   const squadShots = goals.filter(g => activeSet.has((g.scorer||"").toLowerCase()));
   const zCounts = {"Top-Left":0,"Top-Mid":0,"Top-Right":0,"Low-Left":0,"Low-Mid":0,"Low-Right":0};
   let topShelf = 0, fastest = 0;
-  const pts = [];
   for (const g of squadShots) {
     const rx = +(g.impact_x||0), ry = +(g.impact_y||0), rz = +(g.impact_z||0), mph = +(g.goal_speed_mph||0);
     fastest = Math.max(fastest, mph);
     const xn = Math.max(-GOAL_HALF_W+25, Math.min(GOAL_HALF_W-25, ry > 0 ? -rx : rx));
     const zn = Math.max(18, Math.min(GOAL_H-22, rz));
-    const vz = zn >= GOAL_H/2 ? "Top" : "Low";
-    if (vz === "Top") topShelf++;
+    const vz = zn >= GOAL_H/2 ? "Top" : "Low"; if (vz === "Top") topShelf++;
     const hz = xn < -GOAL_HALF_W/3 ? "Left" : (xn > GOAL_HALF_W/3 ? "Right" : "Mid");
     zCounts[`${vz}-${hz}`]++;
-    pts.push({ x: toCx(xn), y: toCy(zn), r: Math.max(5.5, Math.min(13, 4.5 + mph * 0.09)), col: pColor(g.scorer) });
+    ctx.beginPath(); ctx.arc(toCx(xn), toCy(zn), Math.max(5.5, Math.min(13, 4.5 + mph * 0.09)), 0, Math.PI*2);
+    ctx.fillStyle = pColor(g.scorer); ctx.globalAlpha = 0.88; ctx.fill();
+    ctx.globalAlpha = 1; ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = 1.5; ctx.stroke();
   }
-  if (squadShots.length) {
-    ctx.fillStyle = "rgba(148,163,184,0.6)"; ctx.font = "bold 16px Segoe UI, sans-serif"; ctx.textAlign = "center";
-    const centers = {
-      "Top-Left":[padX+gW/6, padTop+gH*0.25], "Top-Mid":[padX+gW/2, padTop+gH*0.25], "Top-Right":[padX+5*gW/6, padTop+gH*0.25],
-      "Low-Left":[padX+gW/6, padTop+gH*0.75], "Low-Mid":[padX+gW/2, padTop+gH*0.75], "Low-Right":[padX+5*gW/6, padTop+gH*0.75]
-    };
-    for (const [zk, [cx, cy]] of Object.entries(centers)) {
-      const pct = Math.round(zCounts[zk] / squadShots.length * 100);
-      if (pct > 0) ctx.fillText(`${pct}%`, cx, cy);
-    }
-    for (const pt of pts) {
-      ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI*2);
-      ctx.fillStyle = pt.col; ctx.globalAlpha = 0.88; ctx.fill();
-      ctx.globalAlpha = 1; ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = 1.5; ctx.stroke();
-    }
-  } else {
-    ctx.fillStyle = "#94a3b8"; ctx.font = "600 15px Segoe UI, sans-serif"; ctx.textAlign = "center";
-    ctx.fillText("No goal placement data in current filter", W/2, H/2);
+  const cbs = filterByTimeMode(DATA.crossbars || [], "date_str", "gamemode", false).filter(cb => activeSet.has((cb.player_name||"").toLowerCase()));
+  for (const cb of cbs) {
+    const rx = +(cb.pos_x||0), ry = +(cb.pos_y||0), rz = +(cb.pos_z||0);
+    const cx = toCx(Math.max(-GOAL_HALF_W-35, Math.min(GOAL_HALF_W+35, ry > 0 ? -rx : rx)));
+    const cy = toCy(Math.max(12, Math.min(GOAL_H+35, rz))), sz = 7;
+    ctx.strokeStyle = pColor(cb.player_name); ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(cx-sz,cy-sz); ctx.lineTo(cx+sz,cy+sz); ctx.moveTo(cx+sz,cy-sz); ctx.lineTo(cx-sz,cy+sz); ctx.stroke();
   }
 
   const favZone = Object.entries(zCounts).sort((a,b) => b[1]-a[1])[0];
   makeKpis("chemKpis", [
     { title: "Deadliest Link", val: ranked.length ? ranked[0][0].replace("|||"," → ") : "--", valColor: ranked.length ? pColor(ranked[0][0].split("|||")[0]) : null, sub: ranked.length ? `${ranked[0][1]} assisted goals` : "No squad assists yet", color: "var(--green)" },
-    { title: "Top Playmaker", val: (topPm && topPm[1]>0) ? topPm[0] : "--", valColor: (topPm && topPm[1]>0) ? pColor(topPm[0]) : null, sub: (topPm && topPm[1]>0) ? `${topPm[1]} assists to teammates` : "No squad assists yet", color: "var(--purple)" },
-    { title: "Favorite Target Zone", val: squadShots.length ? favZone[0] : "--", sub: squadShots.length ? `${Math.round(favZone[1]/squadShots.length*100)}% of goals (${favZone[1]}/${squadShots.length})` : "No goals logged", color: "var(--blue)" },
-    { title: "Top-Shelf / Speed", val: squadShots.length ? `${Math.round(topShelf/squadShots.length*100)}% Top-Shelf` : "--", sub: squadShots.length ? `Fastest placed: ${mphToKmh(fastest).toFixed(1)} KM/H` : "No goals logged", color: "var(--amber)" }
+    { title: "Top Playmaker", val: (topPm && topPm[1]>0) ? topPm[0] : "--", valColor: (topPm && topPm[1]>0) ? pColor(topPm[0]) : null, sub: (topPm && topPm[1]>0) ? `${topPm[1]} assists` : "No assists yet", color: "var(--purple)" },
+    { title: "Favorite Target Zone", val: squadShots.length ? favZone[0] : "--", sub: squadShots.length ? `${Math.round(favZone[1]/squadShots.length*100)}% of goals` : "No goals", color: "var(--blue)" },
+    { title: "Top-Shelf / Speed", val: squadShots.length ? `${Math.round(topShelf/squadShots.length*100)}% Top-Shelf` : "--", sub: squadShots.length ? `Max: ${mphToKmh(fastest).toFixed(1)} KM/H` : "No goals", color: "var(--amber)" }
   ]);
 
-  // Color-coded Pass-to-Goal Matrix
+  const attempts = squadShots.length + cbs.length;
+  const validOrigins = squadShots.filter(g => +(g.shot_distance_m||0) > 0);
+  const avgDist = validOrigins.length ? (validOrigins.reduce((s,g) => s + +g.shot_distance_m, 0) / validOrigins.length).toFixed(1) : "--";
+  const longest = validOrigins.length ? [...validOrigins].sort((a,b) => (+b.shot_distance_m) - (+a.shot_distance_m))[0] : null;
+  makeKpis("originKpis", [
+    { title: "Avg Shot Distance", val: validOrigins.length ? `${avgDist} m` : "--", sub: `${validOrigins.length} tracked shots`, color: "var(--blue)" },
+    { title: "Longest Snipe", val: longest ? `${(+longest.shot_distance_m).toFixed(1)} m` : "--", valColor: longest ? pColor(longest.scorer) : null, sub: longest ? `${longest.scorer} on ${longest.arena}` : "No shot origins yet", color: "var(--green)" },
+    { title: "Crossbar Heartbreak %", val: attempts ? `${(cbs.length/attempts*100).toFixed(1)}%` : "--", sub: `${cbs.length} crossbar hits / ${attempts} shots`, color: "var(--red)" }
+  ]);
+
   const box = document.getElementById("passMatrixBox");
   if (activeNames.length < 2) {
-    box.innerHTML = `<div style="padding:20px;color:var(--muted);font-size:0.84rem;">Select 2+ players to view Pass-to-Goal Matrix.</div>`;
+    box.innerHTML = `<div style="padding:18px;color:var(--muted);font-size:0.84rem;">Select 2+ players to view Pass-to-Goal Matrix.</div>`;
   } else {
-    const vmax = Math.max(1, ...Object.values(pairs));
-    const n = activeNames.length;
-    let html = `<div class="matrix-grid" style="grid-template-columns: 100px repeat(${n}, 1fr);">`;
-    html += `<div></div>` + activeNames.map(nm => `<div class="matrix-hdr" style="color:${pColor(nm)}">${nm}</div>`).join("");
+    const vmax = Math.max(1, ...Object.values(pairs)), n = activeNames.length;
+    let html = `<div class="matrix-grid" style="grid-template-columns: 95px repeat(${n}, 1fr);"><div></div>` +
+      activeNames.map(nm => `<div class="matrix-hdr" style="color:${pColor(nm)}">${nm}</div>`).join("");
     for (const ast of activeNames) {
       const [r,g,b] = hexToRgb(pColor(ast));
       html += `<div class="matrix-hdr" style="color:${pColor(ast)};display:flex;align-items:center;">${ast}</div>`;
       for (const sc of activeNames) {
-        if (ast === sc) {
-          html += `<div class="matrix-cell" style="background:#090d16;color:#475569;">—</div>`;
-        } else {
+        if (ast === sc) html += `<div class="matrix-cell" style="background:#090d16;color:#475569;">—</div>`;
+        else {
           const v = pairs[`${ast}|||${sc}`] || 0;
           const alpha = v === 0 ? 0.12 : (0.25 + 0.65 * (v / vmax));
           html += `<div class="matrix-cell" style="background:rgba(${r},${g},${b},${alpha.toFixed(2)});color:${v>0?'#fff':'#64748b'};">${v}</div>`;
         }
       }
     }
-    html += `</div>`;
-    box.innerHTML = html;
+    box.innerHTML = html + `</div>`;
   }
 
-  // Overlay Crossbar Heartbreak X markers onto Goal Net Hit Map
-  const cbs = filterByTimeMode(DATA.crossbars || [], "date_str", "gamemode", false)
-    .filter(cb => activeSet.has((cb.player_name||"").toLowerCase()));
-  for (const cb of cbs) {
-    const rx = +(cb.pos_x||0), ry = +(cb.pos_y||0), rz = +(cb.pos_z||0);
-    const xn = Math.max(-GOAL_HALF_W-35, Math.min(GOAL_HALF_W+35, ry > 0 ? -rx : rx));
-    const zn = Math.max(12, Math.min(GOAL_H+35, rz));
-    const cx = toCx(xn), cy = toCy(zn), sz = 7;
-    ctx.strokeStyle = pColor(cb.player_name);
-    ctx.lineWidth = 3.2;
-    ctx.beginPath(); ctx.moveTo(cx-sz, cy-sz); ctx.lineTo(cx+sz, cy+sz); ctx.moveTo(cx+sz, cy-sz); ctx.lineTo(cx-sz, cy+sz); ctx.stroke();
-    ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.moveTo(cx-sz, cy-sz); ctx.lineTo(cx+sz, cy+sz); ctx.moveTo(cx+sz, cy-sz); ctx.lineTo(cx-sz, cy+sz); ctx.stroke();
-  }
-
-  const attempts = squadShots.length + cbs.length;
-  const hbPct = attempts ? (cbs.length / attempts * 100).toFixed(1) : "--";
-  const validOrigins = squadShots.filter(g => +(g.shot_distance_m||0) > 0);
-  const avgDist = validOrigins.length ? (validOrigins.reduce((s,g) => s + +g.shot_distance_m, 0) / validOrigins.length).toFixed(1) : "--";
-  const longest = validOrigins.length ? [...validOrigins].sort((a,b) => (+b.shot_distance_m) - (+a.shot_distance_m))[0] : null;
-
-  makeKpis("originKpis", [
-    { title: "Avg Shot Distance", val: validOrigins.length ? `${avgDist} m` : "--", sub: validOrigins.length ? `Across ${validOrigins.length} tracked shots` : "Score goals in v2.17+", color: "var(--blue)" },
-    { title: "Longest Snipe", val: longest ? `${(+longest.shot_distance_m).toFixed(1)} m` : "--", valColor: longest ? pColor(longest.scorer) : null, sub: longest ? `${longest.scorer} on ${longest.arena}` : "No shot origins yet", color: "var(--green)" },
-    { title: "Crossbar Heartbreak %", val: attempts ? `${hbPct}%` : "--", sub: attempts ? `${cbs.length} crossbar hits / ${attempts} net-frame shots` : "No crossbar hits logged yet", color: "var(--red)" }
-  ]);
-
-  cam3d.shots = validOrigins;
-  draw3DShotOrigins();
-
-  makeTable("chemLinksTable",
-    ["Rank","Connection (Assister → Scorer)","Assisted Goals","Avg Goal Speed"],
+  makeTable("chemLinksTable", ["Rank","Connection (Assister → Scorer)","Assisted Goals","Avg Goal Speed"],
     ranked.map(([k, cnt], i) => {
-      const [a, s] = k.split("|||");
-      const spds = pairSpds[k] || [];
+      const [a, s] = k.split("|||"), spds = pairSpds[k] || [];
       return [`#${i+1}`, `${a} → ${s}`, cnt, spds.length ? `${mphToKmh(spds.reduce((x,y)=>x+y,0)/spds.length).toFixed(1)} KM/H` : "-"];
     })
   );
 }
 
-function draw3DShotOrigins() {
-  const canvas = document.getElementById("shot3dCanvas");
-  if (!canvas) return;
-  const ctx = canvas.getContext("2d");
-  const W = canvas.width, H = canvas.height;
-  ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = "#0b1220";
-  ctx.fillRect(0, 0, W, H);
-
-  const cosY = Math.cos(cam3d.yaw), sinY = Math.sin(cam3d.yaw);
-  const cosP = Math.cos(cam3d.pitch), sinP = Math.sin(cam3d.pitch);
-  const proj = (x, y, z) => {
-    // Rotate around Z (yaw), then X (pitch)
-    const x1 = x * cosY - y * sinY;
-    const y1 = x * sinY + y * cosY;
-    const y2 = y1 * cosP - (z - 5) * sinP;
-    const z2 = y1 * sinP + (z - 5) * cosP;
-    const dist = 145;
-    const scale = 640 / (dist - y2);
-    return [W / 2 + x1 * scale, H / 2 + 25 - z2 * scale];
-  };
-  const line3d = (a, b, col, lw=1.4, alpha=1) => {
-    const p1 = proj(...a), p2 = proj(...b);
-    ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = col; ctx.lineWidth = lw;
-    ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.stroke(); ctx.restore();
-  };
-
-  const FW = 40.96, FL = 51.20, GH = 6.43, GW = 8.93;
-  // Pitch floor outline & midfield
-  const corners = [[-FW,-FL,0],[FW,-FL,0],[FW,FL,0],[-FW,FL,0]];
-  for (let i = 0; i < 4; i++) line3d(corners[i], corners[(i+1)%4], "#334155", 1.5);
-  line3d([-FW,0,0], [FW,0,0], "#1e293b", 1.2);
-  // Attacking goal frame at +FL
-  line3d([-GW,FL,0], [-GW,FL,GH], "#22c55e", 3);
-  line3d([-GW,FL,GH], [GW,FL,GH], "#22c55e", 3);
-  line3d([GW,FL,GH], [GW,FL,0], "#22c55e", 3);
-  line3d([-GW,FL+4,0], [-GW,FL+4,GH], "#22c55e", 1, 0.45);
-  line3d([-GW,FL+4,GH], [GW,FL+4,GH], "#22c55e", 1, 0.45);
-  line3d([GW,FL+4,GH], [GW,FL+4,0], "#22c55e", 1, 0.45);
-  line3d([-GW,FL,GH], [-GW,FL+4,GH], "#22c55e", 1, 0.45);
-  line3d([GW,FL,GH], [GW,FL+4,GH], "#22c55e", 1, 0.45);
-
-  if (!cam3d.shots.length) {
-    ctx.fillStyle = "#94a3b8"; ctx.font = "600 14px Segoe UI"; ctx.textAlign = "center";
-    ctx.fillText("Play matches on v2.17+ to populate 3D Shot Origins & Trajectories", W/2, H/2);
-    return;
-  }
-
-  for (const g of cam3d.shots) {
-    const col = pColor(g.scorer);
-    const flip = +(g.impact_y||0) < 0 ? -1 : 1;
-    const ox = +(g.origin_x||0) * flip / 100;
-    const oy = +(g.origin_y||0) * flip / 100;
-    const oz = Math.max(0.2, +(g.origin_z||0) / 100);
-    const ix = +(g.impact_x||0) * flip / 100;
-    const iz = Math.max(0.2, Math.min(GH, +(g.impact_z||0) / 100));
-    line3d([ox, oy, oz], [ix, FL, iz], col, 2.0, 0.78);
-    const [px, py] = proj(ox, oy, oz);
-    ctx.beginPath(); ctx.arc(px, py, 4.5, 0, Math.PI*2);
-    ctx.fillStyle = col; ctx.fill();
-    ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = 1; ctx.stroke();
-  }
-}
-
 function renderHeatmap(selNames, selLower) {
   const today = todayISO(), wAgo = daysAgoISO(6), sessDate = (getSessionStart() || "").slice(0, 10);
-  // Touch tuple: [player_name, team_num, x, y, z, power_uu, date_str, gamemode]
   const touches = (DATA.touches || []).filter(t => {
     if (!selLower.has((t[0]||"").toLowerCase())) return false;
     if (state.mode !== "All Modes" && t[7] !== state.mode) return false;
@@ -1019,9 +1443,7 @@ function renderHeatmap(selNames, selLower) {
     const nx = Math.max(-FIELD_W+60, Math.min(FIELD_W-60, tn === 1 ? -rx : rx));
     const ny = Math.max(-FIELD_L+60, Math.min(FIELD_L-60, tn === 1 ? -ry : ry));
     d.pts.push([nx, ny]); d.zs.push(rz); if (pwr > 0) d.pwrs.push(pwr);
-    if (ny >= THIRD_Y) { d.off++; totOff++; }
-    else if (ny <= -THIRD_Y) { d.def++; totDef++; }
-    else { d.mid++; totMid++; }
+    if (ny >= THIRD_Y) { d.off++; totOff++; } else if (ny <= -THIRD_Y) { d.def++; totDef++; } else { d.mid++; totMid++; }
     if (rz >= 300) d.air++;
     if (Math.abs(nx) >= 3700 || (Math.abs(nx) >= 3300 && rz >= 550)) d.wall++;
     if (Math.abs(nx) >= 2500 && Math.abs(ny) >= 3400) d.corner++;
@@ -1029,195 +1451,276 @@ function renderHeatmap(selNames, selLower) {
   }
 
   const totalT = touches.length;
-  const offPct = totalT ? (totOff/totalT*100).toFixed(1) : "--";
-  const defPct = totalT ? (totDef/totalT*100).toFixed(1) : "--";
-  const midPct = totalT ? (totMid/totalT*100).toFixed(1) : "--";
-
-  const airList = activeNames.filter(n => pData[n].zs.length).map(n => {
-    const avgZ = pData[n].zs.reduce((a,b)=>a+b,0) / pData[n].zs.length;
-    return { n, avgM: avgZ / 100, airPct: (pData[n].air / pData[n].zs.length * 100) };
-  }).sort((a,b) => b.avgM - a.avgM);
+  const offPct = totalT ? (totOff/totalT*100).toFixed(1) : "--", defPct = totalT ? (totDef/totalT*100).toFixed(1) : "--";
+  const airList = activeNames.filter(n => pData[n].zs.length).map(n => ({
+    n, avgM: pData[n].zs.reduce((a,b)=>a+b,0) / pData[n].zs.length / 100, airPct: pData[n].air / pData[n].zs.length * 100
+  })).sort((a,b) => b.avgM - a.avgM);
 
   makeKpis("hmKpis", [
     { title: "Logged Touches", val: totalT.toLocaleString(), sub: "BallHit events mapped", color: "var(--blue)" },
     { title: "Offensive Third %", val: totalT ? `${offPct}%` : "--", sub: `${totOff.toLocaleString()} offensive touches`, color: "var(--green)" },
     { title: "Defensive Third %", val: totalT ? `${defPct}%` : "--", sub: `${totDef.toLocaleString()} defensive touches`, color: "var(--red)" },
-    { title: "Aerial Specialist", val: airList.length ? airList[0].n : "--", valColor: airList.length ? pColor(airList[0].n) : null, sub: airList.length ? `Avg Height: ${airList[0].avgM.toFixed(2)} m (${airList[0].airPct.toFixed(1)}% aerial)` : "No touches yet", color: "var(--purple)" }
+    { title: "Aerial Specialist", val: airList.length ? airList[0].n : "--", valColor: airList.length ? pColor(airList[0].n) : null, sub: airList.length ? `Avg ${airList[0].avgM.toFixed(2)} m` : "No touches", color: "var(--purple)" }
   ]);
 
-  // Draw top-down pitch on HTML5 Canvas
-  const canvas = document.getElementById("pitchCanvas");
-  const ctx = canvas.getContext("2d");
-  const CW = canvas.width, CH = canvas.height;
-  ctx.clearRect(0, 0, CW, CH);
-  ctx.fillStyle = "#0b1220"; ctx.fillRect(0, 0, CW, CH);
-
-  const padX = 36, padY = 54;
-  const pW = CW - padX*2, pH = CH - padY*2;
+  const canvas = document.getElementById("pitchCanvas"), ctx = canvas.getContext("2d");
+  const CW = canvas.width, CH = canvas.height, padX = 36, padY = 54, pW = CW - padX*2, pH = CH - padY*2;
   const toX = x => padX + ((x + FIELD_W) / (2 * FIELD_W)) * pW;
   const toY = y => padY + (1 - (y + FIELD_L) / (2 * FIELD_L)) * pH;
   const cX = (1152 / (2 * FIELD_W)) * pW, cY = (1152 / (2 * FIELD_L)) * pH;
 
-  function tracePitchPath() {
-    ctx.beginPath();
-    ctx.moveTo(padX + cX, padY);
-    ctx.lineTo(padX + pW - cX, padY);
-    ctx.lineTo(padX + pW, padY + cY);
-    ctx.lineTo(padX + pW, padY + pH - cY);
-    ctx.lineTo(padX + pW - cX, padY + pH);
-    ctx.lineTo(padX + cX, padY + pH);
-    ctx.lineTo(padX, padY + pH - cY);
-    ctx.lineTo(padX, padY + cY);
-    ctx.closePath();
+  ctx.clearRect(0, 0, CW, CH); ctx.fillStyle = "#0b1220"; ctx.fillRect(0, 0, CW, CH);
+  function tracePitch() {
+    ctx.beginPath(); ctx.moveTo(padX+cX,padY); ctx.lineTo(padX+pW-cX,padY); ctx.lineTo(padX+pW,padY+cY);
+    ctx.lineTo(padX+pW,padY+pH-cY); ctx.lineTo(padX+pW-cX,padY+pH); ctx.lineTo(padX+cX,padY+pH);
+    ctx.lineTo(padX,padY+pH-cY); ctx.lineTo(padX,padY+cY); ctx.closePath();
   }
-
-  tracePitchPath();
-  ctx.fillStyle = "#0d1f18"; ctx.fill();
-  ctx.strokeStyle = "#475569"; ctx.lineWidth = 2; ctx.stroke();
-
-  // Goals
-  const gLeft = toX(-893), gRight = toX(893);
-  ctx.strokeStyle = "#22c55e"; ctx.lineWidth = 3;
-  ctx.strokeRect(gLeft, padY - 18, gRight - gLeft, 18);
-  ctx.strokeStyle = "#ef4444";
-  ctx.strokeRect(gLeft, padY + pH, gRight - gLeft, 18);
-  ctx.fillStyle = "#22c55e"; ctx.font = "bold 11px Segoe UI"; ctx.textAlign = "center";
-  ctx.fillText("ATTACKING GOAL", CW/2, padY - 26);
-  ctx.fillStyle = "#ef4444";
-  ctx.fillText("DEFENDING GOAL", CW/2, padY + pH + 34);
-
-  // Field lines
+  tracePitch(); ctx.fillStyle = "#0d1f18"; ctx.fill(); ctx.strokeStyle = "#475569"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.strokeStyle = "#22c55e"; ctx.lineWidth = 3; ctx.strokeRect(toX(-893), padY-18, toX(893)-toX(-893), 18);
+  ctx.strokeStyle = "#ef4444"; ctx.strokeRect(toX(-893), padY+pH, toX(893)-toX(-893), 18);
   ctx.strokeStyle = "#334155"; ctx.lineWidth = 1.2;
   ctx.beginPath(); ctx.moveTo(padX, toY(0)); ctx.lineTo(padX+pW, toY(0)); ctx.stroke();
   ctx.beginPath(); ctx.arc(CW/2, toY(0), (900/(2*FIELD_W))*pW, 0, Math.PI*2); ctx.stroke();
-  ctx.save(); ctx.setLineDash([6,6]); ctx.strokeStyle = "#475569";
-  ctx.beginPath(); ctx.moveTo(padX, toY(THIRD_Y)); ctx.lineTo(padX+pW, toY(THIRD_Y)); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(padX, toY(-THIRD_Y)); ctx.lineTo(padX+pW, toY(-THIRD_Y)); ctx.stroke();
-  ctx.restore();
 
   if (totalT > 0) {
-    ctx.save();
-    tracePitchPath();
-    ctx.clip();
-
+    ctx.save(); tracePitch(); ctx.clip();
     if (state.hmMode === "zones") {
-      // 3x3 Tactical Zones
-      const xEd = [-FIELD_W, -FIELD_W/3, FIELD_W/3, FIELD_W];
-      const yEd = [-FIELD_L, -THIRD_Y, THIRD_Y, FIELD_L];
-      for (let xi = 0; xi < 3; xi++) {
-        for (let yi = 0; yi < 3; yi++) {
-          const x0 = xEd[xi], x1 = xEd[xi+1], y0 = yEd[yi], y1 = yEd[yi+1];
-          let zTot = 0, bestN = null, bestC = 0;
-          for (const n of activeNames) {
-            const c = pData[n].pts.filter(([x,y]) => x >= x0 && x < x1 && y >= y0 && y < y1 && !(Math.abs(x)<160 && Math.abs(y)<160)).length;
-            zTot += c;
-            if (c > bestC) { bestC = c; bestN = n; }
-          }
-          if (zTot > 0 && bestN) {
-            const [r,g,b] = hexToRgb(pColor(bestN));
-            const al = Math.min(0.55, 0.16 + 0.38 * (bestC / zTot));
-            const rx = toX(x0), ry = toY(y1), rw = toX(x1) - rx, rh = toY(y0) - ry;
-            ctx.fillStyle = `rgba(${r},${g},${b},${al.toFixed(2)})`;
-            ctx.fillRect(rx, ry, rw, rh);
-            ctx.strokeStyle = "#334155"; ctx.lineWidth = 1; ctx.strokeRect(rx, ry, rw, rh);
-            ctx.fillStyle = "#f8fafc"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
-            ctx.fillText(bestN, rx + rw/2, ry + rh/2 - 6);
-            ctx.fillStyle = "#cbd5e1"; ctx.font = "600 11px Segoe UI";
-            ctx.fillText(`${Math.round(bestC/zTot*100)}% (${bestC})`, rx + rw/2, ry + rh/2 + 12);
-          }
+      const xEd = [-FIELD_W, -FIELD_W/3, FIELD_W/3, FIELD_W], yEd = [-FIELD_L, -THIRD_Y, THIRD_Y, FIELD_L];
+      for (let xi = 0; xi < 3; xi++) for (let yi = 0; yi < 3; yi++) {
+        let zTot = 0, bestN = null, bestC = 0;
+        for (const n of activeNames) {
+          const c = pData[n].pts.filter(([x,y]) => x>=xEd[xi] && x<xEd[xi+1] && y>=yEd[yi] && y<yEd[yi+1] && !(Math.abs(x)<160 && Math.abs(y)<160)).length;
+          zTot += c; if (c > bestC) { bestC = c; bestN = n; }
+        }
+        if (zTot > 0 && bestN) {
+          const [r,g,b] = hexToRgb(pColor(bestN)), rx = toX(xEd[xi]), ry = toY(yEd[yi+1]), rw = toX(xEd[xi+1])-rx, rh = toY(yEd[yi])-ry;
+          ctx.fillStyle = `rgba(${r},${g},${b},${Math.min(0.55, 0.16+0.38*(bestC/zTot)).toFixed(2)})`;
+          ctx.fillRect(rx, ry, rw, rh); ctx.strokeStyle = "#334155"; ctx.strokeRect(rx, ry, rw, rh);
+          ctx.fillStyle = "#f8fafc"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+          ctx.fillText(bestN, rx+rw/2, ry+rh/2-6);
+          ctx.fillStyle = "#cbd5e1"; ctx.font = "600 11px Segoe UI";
+          ctx.fillText(`${Math.round(bestC/zTot*100)}% (${bestC})`, rx+rw/2, ry+rh/2+12);
         }
       }
     } else {
-      // Smooth Color-Coded Player Regions (radial density glow per player, kickoff filtered)
-      const gw = 56, gh = 70;
-      const cellW = pW / gw, cellH = pH / gh;
+      const gw = 56, gh = 70, cellW = pW/gw, cellH = pH/gh;
       for (const n of activeNames) {
-        const rawPts = pData[n].pts;
-        if (!rawPts.length) continue;
-        let pts = rawPts.filter(([x,y]) => !(Math.abs(x) < 160 && Math.abs(y) < 160));
-        if (pts.length < 3) pts = rawPts;
-
-        const grid = new Float32Array(gw * gh);
-        for (const [x, y] of pts) {
-          const gx = ((x + FIELD_W) / (2 * FIELD_W)) * gw;
-          const gy = (1 - (y + FIELD_L) / (2 * FIELD_L)) * gh;
-          const rad = 5;
-          const xMin = Math.max(0, Math.floor(gx - rad)), xMax = Math.min(gw - 1, Math.ceil(gx + rad));
-          const yMin = Math.max(0, Math.floor(gy - rad)), yMax = Math.min(gh - 1, Math.ceil(gy + rad));
-          for (let j = yMin; j <= yMax; j++) {
-            for (let i = xMin; i <= xMax; i++) {
-              const dist2 = (i - gx) ** 2 + (j - gy) ** 2;
-              grid[j * gw + i] += Math.exp(-dist2 / 6.5);
-            }
-          }
+        let pts = pData[n].pts.filter(([x,y]) => !(Math.abs(x)<160 && Math.abs(y)<160));
+        if (pts.length < 3) pts = pData[n].pts;
+        if (!pts.length) continue;
+        const grid = new Float32Array(gw*gh);
+        for (const [x,y] of pts) {
+          const gx = ((x+FIELD_W)/(2*FIELD_W))*gw, gy = (1-(y+FIELD_L)/(2*FIELD_L))*gh;
+          for (let j = Math.max(0,Math.floor(gy-5)); j <= Math.min(gh-1,Math.ceil(gy+5)); j++)
+            for (let i = Math.max(0,Math.floor(gx-5)); i <= Math.min(gw-1,Math.ceil(gx+5)); i++)
+              grid[j*gw+i] += Math.exp(-((i-gx)**2+(j-gy)**2)/6.5);
         }
-        let gMax = 0;
-        for (let k = 0; k < grid.length; k++) if (grid[k] > gMax) gMax = grid[k];
+        let gMax = 0; for (let k = 0; k < grid.length; k++) if (grid[k] > gMax) gMax = grid[k];
         if (gMax <= 0) continue;
-        const [r, g, b] = hexToRgb(pColor(n));
-        for (let j = 0; j < gh; j++) {
-          for (let i = 0; i < gw; i++) {
-            const v = Math.sqrt(grid[j * gw + i] / gMax);
-            if (v >= 0.48) {
-              const al = v >= 0.72 ? 0.44 : 0.20;
-              ctx.fillStyle = `rgba(${r},${g},${b},${al})`;
-              ctx.fillRect(padX + i * cellW, padY + j * cellH, cellW + 0.6, cellH + 0.6);
-            }
-          }
+        const [r,g,b] = hexToRgb(pColor(n));
+        for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
+          const v = Math.sqrt(grid[j*gw+i]/gMax);
+          if (v >= 0.48) { ctx.fillStyle = `rgba(${r},${g},${b},${v>=0.72?0.44:0.20})`; ctx.fillRect(padX+i*cellW, padY+j*cellH, cellW+0.6, cellH+0.6); }
         }
       }
-      ctx.fillStyle = "rgba(148,163,184,0.6)"; ctx.font = "bold 13px Segoe UI"; ctx.textAlign = "center";
-      ctx.fillText(`OFFENSE  ${offPct}%`, CW/2, toY(3400));
-      ctx.fillText(`MIDFIELD  ${midPct}%`, CW/2, toY(0));
-      ctx.fillText(`DEFENSE  ${defPct}%`, CW/2, toY(-3400));
     }
     ctx.restore();
-  } else {
-    ctx.fillStyle = "#94a3b8"; ctx.font = "600 14px Segoe UI"; ctx.textAlign = "center";
-    ctx.fillText("No touch coordinates in current filter", CW/2, CH/2);
   }
 
-  drawChart("cTouchHeight", barConfig(
-    activeNames,
-    activeNames.map(n => pData[n].zs.length ? +(pData[n].zs.reduce((a,b)=>a+b,0)/pData[n].zs.length/100).toFixed(2) : 0),
-    activeNames.map(pColor)
-  ));
-
-  makeTable("hmRolesTable",
-    ["Player","Primary Role Tag","Wall Play %","Corner Grinding %","Goalie Box %","Aerial %"],
+  drawChart("cTouchHeight", barConfig(activeNames, activeNames.map(n => pData[n].zs.length ? +(pData[n].zs.reduce((a,b)=>a+b,0)/pData[n].zs.length/100).toFixed(2) : 0), activeNames.map(pColor)));
+  makeTable("hmRolesTable", ["Player","Primary Role Tag","Wall Play %","Corner Grinding %","Goalie Box %","Aerial %"],
     activeNames.map(n => {
-      const d = pData[n], c = d.zs.length;
-      if (!c) return [n, "No data", "-", "-", "-", "-"];
-      const wP = d.wall/c*100, cP = d.corner/c*100, gP = d.goalie/c*100, aP = d.air/c*100, oP = d.off/c*100;
-      let role = "All-Rounder";
-      if (gP >= 14) role = "Last-Man / Goalie";
-      else if (wP >= 15) role = "Wall Rat";
-      else if (cP >= 16) role = "Corner Grinder";
-      else if (aP >= 25) role = "Aerial Specialist";
-      else if (oP >= 40) role = "Aggressive Striker";
+      const d = pData[n], c = d.zs.length; if (!c) return [n,"No data","-","-","-","-"];
+      const wP=d.wall/c*100, cP=d.corner/c*100, gP=d.goalie/c*100, aP=d.air/c*100, oP=d.off/c*100;
+      const role = gP>=14 ? "Last-Man / Goalie" : (wP>=15 ? "Wall Rat" : (cP>=16 ? "Corner Grinder" : (aP>=25 ? "Aerial Specialist" : (oP>=40 ? "Aggressive Striker" : "All-Rounder"))));
       return [n, role, `${wP.toFixed(1)}%`, `${cP.toFixed(1)}%`, `${gP.toFixed(1)}%`, `${aP.toFixed(1)}%`];
     })
   );
-
-  makeTable("hmTable",
-    ["Player","Touches","Offense %","Midfield %","Defense %","Avg Height","Aerial % (>=3m)","Avg Hit Power"],
+  makeTable("hmTable", ["Player","Touches","Offense %","Midfield %","Defense %","Avg Height","Aerial %","Avg Hit Power"],
     activeNames.map(n => {
-      const d = pData[n], c = d.zs.length;
-      if (!c) return [n, 0, "-", "-", "-", "-", "-", "-"];
-      return [
-        n, c.toLocaleString(), `${(d.off/c*100).toFixed(1)}%`, `${(d.mid/c*100).toFixed(1)}%`, `${(d.def/c*100).toFixed(1)}%`,
-        `${(d.zs.reduce((a,b)=>a+b,0)/c/100).toFixed(2)} m`, `${(d.air/c*100).toFixed(1)}%`,
-        d.pwrs.length ? `${uuToKmh(d.pwrs.reduce((a,b)=>a+b,0)/d.pwrs.length).toFixed(1)} KM/H` : "-"
-      ];
+      const d = pData[n], c = d.zs.length; if (!c) return [n,0,"-","-","-","-","-","-"];
+      return [n, c.toLocaleString(), `${(d.off/c*100).toFixed(1)}%`, `${(d.mid/c*100).toFixed(1)}%`, `${(d.def/c*100).toFixed(1)}%`, `${(d.zs.reduce((a,b)=>a+b,0)/c/100).toFixed(2)} m`, `${(d.air/c*100).toFixed(1)}%`, d.pwrs.length ? `${uuToKmh(d.pwrs.reduce((a,b)=>a+b,0)/d.pwrs.length).toFixed(1)} KM/H` : "-"];
     })
   );
+}
+
+function renderBoost(pList) {
+  const withR = pList.filter(p => p.r_gp > 0);
+  const topB = withR.length ? [...withR].sort((a,b) => (b.avg_boost_sum/b.r_gp)-(a.avg_boost_sum/a.r_gp))[0] : null;
+  const topOver = withR.length ? [...withR].sort((a,b) => (b.overfill/b.r_gp)-(a.overfill/a.r_gp))[0] : null;
+  const topStolen = withR.length ? [...withR].sort((a,b) => (b.boost_stolen/b.r_gp)-(a.boost_stolen/a.r_gp))[0] : null;
+  const topBurn = withR.length ? [...withR].sort((a,b) => (b.super_burn_sum/b.r_gp)-(a.super_burn_sum/a.r_gp))[0] : null;
+
+  makeKpis("boostKpis", [
+    { title: "Boost Hog (Avg Held)", val: topB ? topB.name : "--", valColor: topB ? pColor(topB.name) : null, sub: topB ? `${(topB.avg_boost_sum/topB.r_gp).toFixed(1)} avg boost` : "Save a replay to unlock", color: "var(--amber)" },
+    { title: "Boost Thief (Stolen)", val: topStolen ? topStolen.name : "--", valColor: topStolen ? pColor(topStolen.name) : null, sub: topStolen ? `${Math.round(topStolen.boost_stolen/topStolen.r_gp)} stolen / G` : "Save a replay to unlock", color: "var(--green)" },
+    { title: "Overfill Shame (Wasted)", val: topOver ? topOver.name : "--", valColor: topOver ? pColor(topOver.name) : null, sub: topOver ? `${Math.round(topOver.overfill/topOver.r_gp)} wasted / G` : "Save a replay to unlock", color: "var(--red)" },
+    { title: "Supersonic Burner", val: topBurn ? topBurn.name : "--", valColor: topBurn ? pColor(topBurn.name) : null, sub: topBurn ? `${Math.round(topBurn.super_burn_sum/topBurn.r_gp)} burned at max spd / G` : "Save a replay to unlock", color: "var(--purple)" }
+  ]);
+  const names = pList.map(p => p.name), cols = names.map(pColor);
+  drawChart("cAvgBoost", barConfig(names, pList.map(p => p.r_gp ? +(p.avg_boost_sum/p.r_gp).toFixed(1) : 0), cols, 100));
+  drawChart("cSupersonic", barConfig(names, pList.map(p => p.r_gp ? +(p.supersonic_sum/p.r_gp).toFixed(1) : 0), cols));
+  drawChart("cSpeedTiers", {
+    type: "bar",
+    data: {
+      labels: names,
+      datasets: [
+        { label: "Slow (<1400)", data: pList.map(p => p.r_gp ? +(p.slow_spd_sum/p.r_gp).toFixed(1) : 0), backgroundColor: "#64748b", borderRadius: 4 },
+        { label: "Boost Speed", data: pList.map(p => p.r_gp ? +(p.boost_spd_sum/p.r_gp).toFixed(1) : 0), backgroundColor: "#38bdf8", borderRadius: 4 },
+        { label: "Supersonic (2200+)", data: pList.map(p => p.r_gp ? +(p.supersonic_sum/p.r_gp).toFixed(1) : 0), backgroundColor: "#a855f7", borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: "#e2e8f0", font: { weight: "700" } } } },
+      scales: {
+        x: { stacked: true, ticks: { color: "#cbd5e1" }, grid: { display: false } },
+        y: { stacked: true, max: 100, ticks: { color: "#94a3b8" }, grid: { color: "rgba(30,41,59,0.65)" } }
+      }
+    }
+  });
+  makeTable("boostTable",
+    ["Player","Replays","Avg Boost","BPM","Stolen/G","Overfill/G","SuperBurn/G","0-Boost s/G","Big/Small Pads","Supersonic %","Avg Speed","Powerslides (Avg s)"],
+    pList.map(p => !p.r_gp ? [p.name,0,"-","-","-","-","-","-","-","-","-","-"] : [
+      p.name, p.r_gp, (p.avg_boost_sum/p.r_gp).toFixed(1), Math.round(p.bpm_sum/p.r_gp),
+      Math.round(p.boost_stolen/p.r_gp), Math.round(p.overfill/p.r_gp), Math.round(p.super_burn_sum/p.r_gp),
+      (p.zero_boost/p.r_gp).toFixed(1)+"s",
+      `${(p.big_pads/p.r_gp).toFixed(1)} / ${(p.small_pads/p.r_gp).toFixed(1)}`,
+      (p.supersonic_sum/p.r_gp).toFixed(1)+"%", (p.speed_sum/p.r_gp).toFixed(1)+" KM/H",
+      `${(p.powerslides/p.r_gp).toFixed(1)} (${(p.ps_dur_sum/p.r_gp).toFixed(2)}s)`
+    ])
+  );
+}
+
+let mmState = { playing: false, idx: 0, speed: 1, timer: null, frames: [] };
+function drawMinimapFrame(idx) {
+  const canvas = document.getElementById("minimapCanvas");
+  if (!canvas || !mmState.frames.length) return;
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+  const padX = 28, padY = 24, pW = W - padX*2, pH = H - padY*2;
+  // Horizontal pitch: Y (-5120..+5120) maps to X, X (-4096..+4096) maps to Y
+  const toX = y => padX + ((y + 5120) / 10240) * pW;
+  const toY = x => padY + ((x + 4096) / 8192) * pH;
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#08121f"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#0d1f18"; ctx.fillRect(padX, padY, pW, pH);
+  ctx.strokeStyle = "#475569"; ctx.lineWidth = 2; ctx.strokeRect(padX, padY, pW, pH);
+  ctx.strokeStyle = "#334155"; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(W/2, padY); ctx.lineTo(W/2, padY+pH); ctx.stroke();
+  ctx.beginPath(); ctx.arc(W/2, H/2, 42, 0, Math.PI*2); ctx.stroke();
+  // Blue goal (left, -Y) & Orange goal (right, +Y)
+  ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 3; ctx.strokeRect(padX-12, toY(-893), 12, toY(893)-toY(-893));
+  ctx.strokeStyle = "#f97316"; ctx.strokeRect(padX+pW, toY(-893), 12, toY(893)-toY(-893));
+
+  const fr = mmState.frames[Math.min(idx, mmState.frames.length - 1)];
+  const [tSec, bx, by, players] = fr;
+  const mins = Math.floor(tSec / 60), secs = Math.floor(tSec % 60);
+  document.getElementById("mmClock").textContent = `${mins}:${String(secs).padStart(2,"0")}`;
+  document.getElementById("mmSlider").value = String(idx);
+
+  for (const [nm, tm, px, py, bst] of players) {
+    const cx = toX(py), cy = toY(px);
+    const col = tm === 0 ? "#38bdf8" : "#f97316";
+    // Boost arc
+    ctx.beginPath();
+    ctx.arc(cx, cy, 11, -Math.PI/2, -Math.PI/2 + (Math.PI*2)*(bst/100));
+    ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2.5; ctx.stroke();
+    // Car dot
+    ctx.beginPath(); ctx.arc(cx, cy, 7.5, 0, Math.PI*2);
+    ctx.fillStyle = col; ctx.fill();
+    ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 10px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText(nm.slice(0, 10), cx, cy - 14);
+  }
+  // Ball
+  ctx.beginPath(); ctx.arc(toX(by), toY(bx), 6.5, 0, Math.PI*2);
+  ctx.fillStyle = "#ffffff"; ctx.fill();
+  ctx.strokeStyle = "#22c55e"; ctx.lineWidth = 2; ctx.stroke();
+}
+
+function renderPositioning(pList) {
+  const withR = pList.filter(p => p.r_gp > 0);
+  const topFwd = withR.length ? [...withR].sort((a,b) => (b.fwd_sum/b.r_gp)-(a.fwd_sum/a.r_gp))[0] : null;
+  const topBack = withR.length ? [...withR].sort((a,b) => (b.back_sum/b.r_gp)-(a.back_sum/a.r_gp))[0] : null;
+  const withTm = withR.filter(p => p.dist_tm_sum > 0);
+  const closestTm = withTm.length ? [...withTm].sort((a,b) => (a.dist_tm_sum/a.r_gp)-(b.dist_tm_sum/b.r_gp))[0] : null;
+  const avgPress = withR.length ? (withR.reduce((s,p) => s + p.opp_half_sum/p.r_gp, 0) / withR.length) : 0;
+
+  makeKpis("posKpis", [
+    { title: "1st Man (Most Forward)", val: topFwd ? topFwd.name : "--", valColor: topFwd ? pColor(topFwd.name) : null, sub: topFwd ? `${(topFwd.fwd_sum/topFwd.r_gp).toFixed(1)}% most forward` : "Save a replay to unlock", color: "var(--purple)" },
+    { title: "Last Man (Anchor)", val: topBack ? topBack.name : "--", valColor: topBack ? pColor(topBack.name) : null, sub: topBack ? `${(topBack.back_sum/topBack.r_gp).toFixed(1)}% most back` : "Save a replay to unlock", color: "var(--blue)" },
+    { title: "Double-Commit Risk", val: closestTm ? closestTm.name : "--", valColor: closestTm ? pColor(closestTm.name) : null, sub: closestTm ? `${(closestTm.dist_tm_sum/closestTm.r_gp).toFixed(1)} m avg to teammates` : "Need 2s/3s replay", color: "var(--red)" },
+    { title: "Team Ball Pressure", val: withR.length ? `${avgPress.toFixed(1)}%` : "--", sub: "Time ball spent in opp. half", color: "var(--green)" }
+  ]);
+
+  const names = pList.map(p => p.name);
+  drawChart("cBehindBall", {
+    type: "bar",
+    data: {
+      labels: names,
+      datasets: [
+        { label: "Behind Ball %", data: pList.map(p => p.r_gp ? +(p.behind_sum/p.r_gp).toFixed(1) : 0), backgroundColor: "#22c55e", borderRadius: 4 },
+        { label: "In Front of Ball %", data: pList.map(p => p.r_gp ? +(p.in_front_sum/p.r_gp).toFixed(1) : 0), backgroundColor: "#ef4444", borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: "#e2e8f0", font: { weight: "700" } } } },
+      scales: { x: { stacked: true, ticks: { color: "#cbd5e1" }, grid: { display: false } }, y: { stacked: true, max: 100, ticks: { color: "#94a3b8" }, grid: { color: "rgba(30,41,59,0.65)" } } }
+    }
+  });
+
+  drawChart("cFwdBack", {
+    type: "bar",
+    data: {
+      labels: names,
+      datasets: [
+        { label: "Most Forward (1st Man)", data: pList.map(p => p.r_gp ? +(p.fwd_sum/p.r_gp).toFixed(1) : 0), backgroundColor: "#a855f7", borderRadius: 5 },
+        { label: "Most Back (Last Man)", data: pList.map(p => p.r_gp ? +(p.back_sum/p.r_gp).toFixed(1) : 0), backgroundColor: "#38bdf8", borderRadius: 5 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: "#e2e8f0", font: { weight: "700" } } } },
+      scales: { x: { ticks: { color: "#cbd5e1" }, grid: { display: false } }, y: { beginAtZero: true, ticks: { color: "#94a3b8" }, grid: { color: "rgba(30,41,59,0.65)" } } }
+    }
+  });
+
+  makeTable("posTable",
+    ["Player","Behind Ball %","In Front %","Most Forward %","Most Back %","Avg Dist to Ball","Avg Dist to Teammates","Ball Pressure %"],
+    pList.map(p => !p.r_gp ? [p.name,"-","-","-","-","-","-","-"] : [
+      p.name, (p.behind_sum/p.r_gp).toFixed(1)+"%", (p.in_front_sum/p.r_gp).toFixed(1)+"%",
+      (p.fwd_sum/p.r_gp).toFixed(1)+"%", (p.back_sum/p.r_gp).toFixed(1)+"%",
+      (p.dist_ball_sum/p.r_gp).toFixed(1)+" m",
+      p.dist_tm_sum ? (p.dist_tm_sum/p.r_gp).toFixed(1)+" m" : "-",
+      (p.opp_half_sum/p.r_gp).toFixed(1)+"%"
+    ])
+  );
+
+  // Camera Settings Table
+  const cams = DATA.camera_settings || {};
+  const camRows = Object.entries(cams).map(([nm, c]) => [nm, c.fov, c.distance, c.height, c.angle, c.stiffness, c.swivel]);
+  makeTable("camTable", ["Player","FOV","Dist","Height","Angle","Stiff","Swivel"], camRows);
+
+  // Mini-Map Scrubber setup
+  const mm = DATA.latest_minimap;
+  if (mm && Array.isArray(mm.frames) && mm.frames.length) {
+    mmState.frames = mm.frames;
+    mmState.idx = 0;
+    document.getElementById("mmMeta").textContent = `${mm.arena || "Arena"} • ${mm.recorded_at || ""} (${mm.frames.length} frames)`;
+    const slider = document.getElementById("mmSlider");
+    slider.max = String(mm.frames.length - 1);
+    slider.value = "0";
+    drawMinimapFrame(0);
+  }
 }
 
 function renderSynergy(filteredMatches) {
   let sfW=0, sfL=0, oppW=0, oppL=0, comebacks=0;
   for (const m of filteredMatches) {
-    const p0 = m.players[0] || {};
-    const sf = +(p0.scored_first||0);
+    const p0 = m.players[0] || {}, sf = +(p0.scored_first||0);
     if (sf === 1) { if (m.result === "Win") sfW++; else sfL++; }
     else if (sf === -1) { if (m.result === "Win") oppW++; else oppL++; }
     if (+(p0.comeback_win||0) === 1) comebacks++;
@@ -1230,35 +1733,18 @@ function renderSynergy(filteredMatches) {
 
   makeKpis("momKpis", [
     { title: "First-Goal Win Rate", val: (sfW+sfL) ? `${(sfW/(sfW+sfL)*100).toFixed(1)}%` : "--", sub: `Scored 1st: ${sfW}-${sfL} | Down 0-1: ${oppW}-${oppL}`, color: "var(--green)" },
-    { title: "Comeback Wins (Down 2+)", val: String(comebacks), sub: "Won after trailing by 2+ goals", color: "var(--amber)" },
+    { title: "Comeback Wins (Down 2+)", val: String(comebacks), sub: "Won after trailing by 2+", color: "var(--amber)" },
     { title: "Kickoff Goals (<=7s)", val: String(koFor), sub: `${koFor} scored / ${koAg} allowed`, color: "var(--blue)" },
     { title: "Buzzer-Beaters (<=15s)", val: String(bzFor), sub: `${bzFor} scored / ${bzAg} allowed`, color: "var(--purple)" }
   ]);
-
   const buckets = ["Min 1","Min 2","Min 3","Min 4","Min 5","OT"];
-  const fMap = Object.fromEntries(buckets.map(b => [b,0]));
-  const aMap = Object.fromEntries(buckets.map(b => [b,0]));
-  for (const g of timeGoals) {
-    const b = g.minute_bucket || "";
-    if (b in fMap) { if (+(g.is_squad_goal ?? 1) === 1) fMap[b]++; else aMap[b]++; }
-  }
+  const fMap = Object.fromEntries(buckets.map(b => [b,0])), aMap = Object.fromEntries(buckets.map(b => [b,0]));
+  for (const g of timeGoals) { const b = g.minute_bucket || ""; if (b in fMap) { if (+(g.is_squad_goal ?? 1) === 1) fMap[b]++; else aMap[b]++; } }
   drawChart("cMinGoals", {
     type: "bar",
-    data: {
-      labels: buckets,
-      datasets: [
-        { label: "Scored", data: buckets.map(b => fMap[b]), backgroundColor: "#22c55e", borderRadius: 5 },
-        { label: "Conceded", data: buckets.map(b => aMap[b]), backgroundColor: "#ef4444", borderRadius: 5 }
-      ]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { labels: { color: "#f8fafc" } } },
-      scales: { x: { ticks: { color: "#cbd5e1" }, grid: { display: false } }, y: { beginAtZero: true, ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } } }
-    }
+    data: { labels: buckets, datasets: [{ label: "Scored", data: buckets.map(b => fMap[b]), backgroundColor: "#22c55e", borderRadius: 5 }, { label: "Conceded", data: buckets.map(b => aMap[b]), backgroundColor: "#ef4444", borderRadius: 5 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#f8fafc" } } }, scales: { x: { ticks: { color: "#cbd5e1" }, grid: { display: false } }, y: { beginAtZero: true, ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } } } }
   });
-
-  // Exact Lineup Synergy (all players in lobby for current time + mode)
   const comboMatches = groupMatches(filterByTimeMode(DATA.matches, "date_str", "gamemode", false));
   const lineups = {};
   for (const m of comboMatches) {
@@ -1270,13 +1756,126 @@ function renderSynergy(filteredMatches) {
   }
   const linList = Object.values(lineups).sort((a,b) => b.gp - a.gp || b.w - a.w);
   drawChart("cLineups", barConfig(linList.slice(0,6).map(x => x.label), linList.slice(0,6).map(x => +(x.w/x.gp*100).toFixed(1)), linList.slice(0,6).map(() => "#38bdf8"), 100));
+  makeTable("synergyTable", ["Lineup Combo","GP","Record","Win %","Avg GF","Avg GA","Goal Diff"],
+    linList.map(x => { const gd = x.gf - x.ga; return [x.label, x.gp, `${x.w}W - ${x.l}L`, `${(x.w/x.gp*100).toFixed(1)}%`, (x.gf/x.gp).toFixed(2), (x.ga/x.gp).toFixed(2), gd>0?`+${gd}`:String(gd)]; })
+  );
+}
 
-  makeTable("synergyTable",
-    ["Lineup Combo","GP","Record","Win %","Avg GF","Avg GA","Goal Diff"],
-    linList.map(x => {
-      const gd = x.gf - x.ga;
-      return [x.label, x.gp, `${x.w}W - ${x.l}L`, `${(x.w/x.gp*100).toFixed(1)}%`, (x.gf/x.gp).toFixed(2), (x.ga/x.gp).toFixed(2), gd>0?`+${gd}`:String(gd)];
-    })
+function renderTournaments(allTimeRows) {
+  const tRows = (DATA.matches || []).filter(r =>
+    (r.gamemode || "").toLowerCase().includes("tournament") || r.playlist_id === 22 || r.playlist_id === 34
+  );
+  const tMatches = groupMatches(tRows).reverse(); // chronological
+
+  // Group into distinct Tournament Runs (consecutive tournament games within 45 min in same mode)
+  const runs = [];
+  for (const m of tMatches) {
+    const tsMs = Date.parse((m.timestamp || "").replace(" ", "T")) || 0;
+    const prev = runs[runs.length - 1];
+    if (prev && prev.mode === m.gamemode && Math.abs(tsMs - prev.lastMs) <= 45 * 60 * 1000) {
+      prev.matches.push(m);
+      prev.lastMs = tsMs;
+    } else {
+      runs.push({ mode: m.gamemode, startTs: m.timestamp, date_str: m.date_str, lastMs: tsMs, matches: [m] });
+    }
+  }
+
+  const stageOrder = ["Top 32", "Top 16", "Quarterfinals", "Semifinals", "Finals", "Champions"];
+  const dist = Object.fromEntries(stageOrder.map(s => [s, 0]));
+  let bestIdx = -1, titles = 0, totW = 0, totL = 0;
+
+  const runSummary = runs.map(run => {
+    const w = run.matches.filter(m => m.result === "Win").length;
+    const l = run.matches.filter(m => m.result === "Loss").length;
+    totW += w; totL += l;
+    const gf = run.matches.reduce((s,m) => s + m.team_goals, 0);
+    const ga = run.matches.reduce((s,m) => s + m.opp_goals, 0);
+    let stage = "Top 32";
+    if (w >= 7) { stage = "Champions"; titles++; }
+    else if (w >= 5) stage = "Finals";
+    else if (w >= 3) stage = "Semifinals";
+    else if (w === 2) stage = "Quarterfinals";
+    else if (w === 1) stage = "Top 16";
+    dist[stage]++;
+    bestIdx = Math.max(bestIdx, stageOrder.indexOf(stage));
+    const names = [...new Set(run.matches.flatMap(m => m.players.map(p => p.player_name)))].filter(n => n !== "Other");
+    return {
+      date: `${prettyDate(run.date_str)} ${(run.startTs||"").slice(11,16)}`,
+      mode: run.mode,
+      stage: stage === "Champions" ? "🏆 CHAMPIONS" : (stage === "Finals" ? "🥈 Finals" : stage),
+      record: `${w}W - ${l}L`,
+      gd: (gf - ga) > 0 ? `+${gf - ga}` : String(gf - ga),
+      lineup: names.join(" + ") || "Squad"
+    };
+  }).reverse();
+
+  const wr = (totW + totL) ? (totW / (totW + totL) * 100).toFixed(1) + "%" : "--";
+  makeKpis("tournKpis", [
+    { title: "Tournaments Entered", val: String(runs.length), sub: `${totW + totL} tournament games played`, color: "var(--blue)" },
+    { title: "Best Finish", val: bestIdx >= 0 ? (stageOrder[bestIdx] === "Champions" ? "🏆 Champions" : stageOrder[bestIdx]) : "--", sub: bestIdx >= 0 ? "All-time deepest run" : "Play a tournament to track", color: "var(--amber)" },
+    { title: "Tournament Titles", val: String(titles), sub: "1st place finishes", color: "var(--green)" },
+    { title: "Tournament Win Rate", val: wr, sub: `${totW}W - ${totL}L overall`, color: "var(--purple)" }
+  ]);
+
+  drawChart("cTournDist", barConfig(
+    stageOrder,
+    stageOrder.map(s => dist[s]),
+    ["#64748b", "#38bdf8", "#818cf8", "#a855f7", "#f59e0b", "#22c55e"]
+  ));
+
+  makeTable("tournTable",
+    ["Date","Mode","Finish","Run Record","Goal Diff","Squad Lineup"],
+    runSummary.map(r => [r.date, r.mode, r.stage, r.record, r.gd, r.lineup])
+  );
+}
+
+function renderSpotify() {
+  const spot = DATA.spotify || { now_playing: null, history: [] };
+  const np = spot.now_playing;
+  const hist = Array.isArray(spot.history) ? spot.history : [];
+
+  const titleEl = document.getElementById("spotNowTitle");
+  const artEl = document.getElementById("spotNowArtist");
+  if (np && np.title) {
+    titleEl.textContent = np.title;
+    artEl.textContent = `${np.artist} • Started ${(np.started_at || "").slice(11,16)}`;
+  } else {
+    titleEl.textContent = "Nothing playing right now";
+    artEl.textContent = "Play Spotify on PC while RL Overlay v3.5 is running to log your soundtrack.";
+  }
+
+  const artistCounts = {};
+  const songStats = {};
+  for (const t of hist) {
+    const a = t.artist || "Unknown", s = `${t.title} — ${a}`;
+    artistCounts[a] = (artistCounts[a] || 0) + 1;
+    if (!songStats[s]) songStats[s] = { w: 0, l: 0, plays: 0 };
+    songStats[s].plays++;
+    if (t.match_result === "Win") songStats[s].w++;
+    else if (t.match_result === "Loss") songStats[s].l++;
+  }
+  const topArtists = Object.entries(artistCounts).sort((a,b) => b[1] - a[1]);
+  const withRes = Object.entries(songStats).filter(([,v]) => (v.w + v.l) > 0);
+  const lucky = withRes.length ? [...withRes].sort((a,b) => (b[1].w/(b[1].w+b[1].l)) - (a[1].w/(a[1].w+a[1].l)) || b[1].w - a[1].w)[0] : null;
+  const cursed = withRes.length ? [...withRes].sort((a,b) => (a[1].w/(a[1].w+a[1].l)) - (b[1].w/(b[1].w+b[1].l)) || b[1].l - a[1].l)[0] : null;
+
+  makeKpis("spotKpis", [
+    { title: "Tracks Jammed", val: String(hist.length), sub: "Songs logged during RL", color: "var(--green)" },
+    { title: "Top Artist", val: topArtists.length ? topArtists[0][0] : "--", sub: topArtists.length ? `${topArtists[0][1]} plays` : "No songs yet", color: "var(--blue)" },
+    { title: "Lucky Anthem", val: lucky ? lucky[0].split(" — ")[0].slice(0,20) : "--", sub: lucky ? `${lucky[1].w}W - ${lucky[1].l}L while playing` : "Need match-tagged tracks", color: "var(--amber)" },
+    { title: "Cursed Track", val: cursed && cursed[1].l > 0 ? cursed[0].split(" — ")[0].slice(0,20) : "--", sub: cursed && cursed[1].l > 0 ? `${cursed[1].w}W - ${cursed[1].l}L while playing` : "No cursed songs yet", color: "var(--red)" }
+  ]);
+
+  const top8 = topArtists.slice(0, 8);
+  drawChart("cSpotArtists", barConfig(top8.map(x => x[0]), top8.map(x => x[1]), top8.map((_, i) => FALLBACK_PALETTE[i % FALLBACK_PALETTE.length])));
+
+  makeTable("spotifyTable",
+    ["Time","Artist","Song Title","Arena","Match Result"],
+    hist.slice(0, 50).map(t => [
+      `${prettyDate(t.date_str)} ${(t.timestamp||"").slice(11,16)}`,
+      t.artist || "-", t.title || "-", t.arena || "-",
+      t.match_result ? t.match_result.toUpperCase() : "-"
+    ])
   );
 }
 
@@ -1290,18 +1889,12 @@ function renderTrophies(pList) {
   makeKpis("medalCards", mDefs.map(([k, title, color]) => {
     const tot = pList.reduce((s,p) => s + (p[k]||0), 0);
     const leader = pList.length ? [...pList].sort((a,b) => (b[k]||0)-(a[k]||0))[0] : null;
-    return {
-      title, val: String(tot), color,
-      sub: (tot > 0 && leader) ? `Leader: ${leader.name} (${leader[k]})` : "No medals yet"
-    };
+    return { title, val: String(tot), color, sub: (tot > 0 && leader) ? `Leader: ${leader.name} (${leader[k]})` : "No medals yet" };
   }));
-
   const names = pList.map(p => p.name), cols = names.map(pColor);
   drawChart("cCenters", barConfig(names, pList.map(p => p.centers), cols));
   drawChart("cClears", barConfig(names, pList.map(p => p.clears), cols));
-
-  makeTable("trophyTable",
-    ["Player","MVPs","HatTrick","Playmkr","Savior","Centers","Clears","LongG","Pool","Bike","Turtle","BackG","Low5","High5","OwnG"],
+  makeTable("trophyTable", ["Player","MVPs","HatTrick","Playmkr","Savior","Centers","Clears","LongG","Pool","Bike","Turtle","BackG","Low5","High5","OwnG"],
     pList.map(p => [p.name, p.mvps, p.hat_tricks, p.playmakers, p.saviors, p.centers, p.clears, p.long_goals, p.pool_shots, p.bicycle_goals, p.turtle_goals, p.backwards_goals, p.low_fives, p.high_fives, p.own_goals])
   );
 }
@@ -1315,52 +1908,31 @@ function renderRecords(allTimeRows, matches, pList) {
   const allChrono = groupMatches(allTimeRows).reverse();
   let bestStr = 0, cur = 0, endD = "";
   for (const m of allChrono) { if (m.result === "Win") { cur++; if (cur > bestStr) { bestStr = cur; endD = m.date_str; } } else cur = 0; }
-
-  const rScore = best("score", v => Math.round(v).toLocaleString());
-  const rGoals = best("goals", v => String(Math.round(v)));
-  const rAst = best("assists", v => String(Math.round(v)));
-  const rSv = best("saves", v => String(Math.round(v)));
-  const rDem = best("demos", v => String(Math.round(v)));
-  const rSpd = best("max_goal_speed_mph", v => mphToKmh(v).toFixed(1), " KM/H");
-  const rCb = best("crossbar_hits", v => String(Math.round(v)));
-
   makeKpis("recordCards", [
-    { title: "Highest Score", ...rScore, color: "var(--blue)" },
-    { title: "Most Goals", ...rGoals, color: "var(--green)" },
-    { title: "Most Assists", ...rAst, color: "var(--purple)" },
-    { title: "Most Saves", ...rSv, color: "var(--amber)" },
-    { title: "Most Demos", ...rDem, color: "var(--red)" },
-    { title: "Fastest Goal", ...rSpd, color: "var(--teal)" },
-    { title: "Longest Win Streak", val: bestStr ? `${bestStr}W` : "--", sub: bestStr ? `Squad Best (Ended ${prettyDate(endD)})` : "No wins yet", color: "var(--green)" },
-    { title: "Most Crossbars", ...rCb, color: "#f43f5e" }
+    { title: "Highest Score", ...best("score", v => Math.round(v).toLocaleString()), color: "var(--blue)" },
+    { title: "Most Goals", ...best("goals", v => String(Math.round(v))), color: "var(--green)" },
+    { title: "Most Assists", ...best("assists", v => String(Math.round(v))), color: "var(--purple)" },
+    { title: "Most Saves", ...best("saves", v => String(Math.round(v))), color: "var(--amber)" },
+    { title: "Most Demos", ...best("demos", v => String(Math.round(v))), color: "var(--red)" },
+    { title: "Fastest Goal", ...best("max_goal_speed_mph", v => mphToKmh(v).toFixed(1), " KM/H"), color: "var(--teal)" },
+    { title: "Longest Win Streak", val: bestStr ? `${bestStr}W` : "--", sub: bestStr ? `Ended ${prettyDate(endD)}` : "No wins yet", color: "var(--green)" },
+    { title: "Most Crossbars", ...best("crossbar_hits", v => String(Math.round(v))), color: "#f43f5e" }
   ]);
-
-  const otW = matches.filter(m => m.overtime && m.result === "Win").length;
-  const otL = matches.filter(m => m.overtime && m.result === "Loss").length;
-  const oneW = matches.filter(m => Math.abs(m.team_goals - m.opp_goals) === 1 && m.result === "Win").length;
-  const oneL = matches.filter(m => Math.abs(m.team_goals - m.opp_goals) === 1 && m.result === "Loss").length;
-  const blowouts = matches.filter(m => m.result === "Win" && (m.team_goals - m.opp_goals) >= 3).length;
-  const shutouts = matches.filter(m => m.result === "Win" && m.opp_goals === 0 && m.team_goals > 0).length;
-
+  const otW = matches.filter(m => m.overtime && m.result === "Win").length, otL = matches.filter(m => m.overtime && m.result === "Loss").length;
+  const oneW = matches.filter(m => Math.abs(m.team_goals - m.opp_goals) === 1 && m.result === "Win").length, oneL = matches.filter(m => Math.abs(m.team_goals - m.opp_goals) === 1 && m.result === "Loss").length;
   makeKpis("clutchKpis", [
     { title: "Overtime Record", val: `${otW}W - ${otL}L`, sub: (otW+otL) ? `${(otW/(otW+otL)*100).toFixed(1)}% win rate` : "No OT games", color: "var(--amber)" },
     { title: "1-Goal Games", val: `${oneW}W - ${oneL}L`, sub: (oneW+oneL) ? `${(oneW/(oneW+oneL)*100).toFixed(1)}% win rate` : "No close games", color: "var(--blue)" },
-    { title: "Blowout Wins (3+)", val: String(blowouts), sub: "Won by 3+ goals", color: "var(--green)" },
-    { title: "Shutout Wins", val: String(shutouts), sub: "Zero goals allowed", color: "var(--purple)" }
+    { title: "Blowout Wins (3+)", val: String(matches.filter(m => m.result === "Win" && (m.team_goals - m.opp_goals) >= 3).length), sub: "Won by 3+ goals", color: "var(--green)" },
+    { title: "Shutout Wins", val: String(matches.filter(m => m.result === "Win" && m.opp_goals === 0 && m.team_goals > 0).length), sub: "Zero goals allowed", color: "var(--purple)" }
   ]);
-
-  const pClutch = [...pList].sort((a,b) => b.gwg - a.gwg || b.ot_g - a.ot_g);
-  makeTable("clutchTable",
-    ["Player","Game-Winning Goals","OT Goals","OT Record","1-Goal Record"],
-    pClutch.map(p => [p.name, p.gwg, p.ot_g, (p.ot_w+p.ot_l)?`${p.ot_w}W - ${p.ot_l}L`:"-", (p.one_w+p.one_l)?`${p.one_w}W - ${p.one_l}L`:"-"])
+  makeTable("clutchTable", ["Player","Game-Winning Goals","OT Goals","OT Record","1-Goal Record"],
+    [...pList].sort((a,b) => b.gwg - a.gwg || b.ot_g - a.ot_g).map(p => [p.name, p.gwg, p.ot_g, (p.ot_w+p.ot_l)?`${p.ot_w}W - ${p.ot_l}L`:"-", (p.one_w+p.one_l)?`${p.one_w}W - ${p.one_l}L`:"-"])
   );
-
-  makeTable("matchesTable",
-    ["Date","Mode","Arena","Result","Score","Squad Box Score"],
+  makeTable("matchesTable", ["Date","Mode","Arena","Result","Score","Squad Box Score"],
     matches.slice(0, 40).map(m => [
-      `${prettyDate(m.date_str)} ${(m.timestamp||"").slice(11,16)}`,
-      m.gamemode, m.arena, `${m.result.toUpperCase()}${m.overtime ? " (OT)" : ""}`,
-      `${m.team_goals}-${m.opp_goals}`,
+      `${prettyDate(m.date_str)} ${(m.timestamp||"").slice(11,16)}`, m.gamemode, m.arena,
+      `${m.result.toUpperCase()}${m.overtime ? " (OT)" : ""}`, `${m.team_goals}-${m.opp_goals}`,
       m.players.map(p => `${p.player_name}: ${p.goals}G ${p.assists}A ${p.saves}Sv`).join(" | ")
     ])
   );
@@ -1371,32 +1943,30 @@ function buildPlayerPills() {
   const players = DATA.meta.players || ["Smiley JR","ItzDeRose","ItzRubes","Other"];
   if (!state.activePlayers.size) players.forEach(p => state.activePlayers.add(p));
   wrap.innerHTML = players.map(n => {
-    const active = state.activePlayers.has(n);
-    const col = pColor(n);
-    const lbl = n === "Other" ? "Other (Randoms)" : n;
+    const active = state.activePlayers.has(n), col = pColor(n);
     return `<div class="player-pill ${active ? 'active' : ''}" data-player="${n}" style="border-color:${active ? col : 'var(--border)'}">
-      <span class="dot" style="background:${col}"></span>${lbl}
+      <span class="dot" style="background:${col}"></span>${n === "Other" ? "Other (Randoms)" : n}
     </div>`;
   }).join("");
   wrap.querySelectorAll(".player-pill").forEach(el => {
     el.addEventListener("click", () => {
       const p = el.dataset.player;
       if (state.activePlayers.has(p)) state.activePlayers.delete(p); else state.activePlayers.add(p);
-      buildPlayerPills();
-      renderAll();
+      buildPlayerPills(); renderAll();
     });
   });
 }
 
 function applyPayload(payload) {
+  if (payload && Array.isArray(payload.matches)) for (const r of payload.matches) if (r.arena) r.arena = formatArena(r.arena);
+  if (payload && Array.isArray(payload.goals)) for (const g of payload.goals) if (g.arena) g.arena = formatArena(g.arena);
   DATA = payload;
   document.getElementById("emptyState").style.display = "none";
   const team = (DATA.meta && DATA.meta.team_name) || "Rocky Road";
-  document.title = `${team} — Rocket League Squad Analytics`;
-  document.getElementById("brandTitle").textContent = `${team.toUpperCase()} — SQUAD ANALYTICS`;
-  document.getElementById("brandSub").textContent = (DATA.meta.players || []).filter(p => p !== "Other").join("  |  ");
+  document.title = `${team} — Squad Analytics Hub`;
+  document.getElementById("brandTitle").textContent = `${team.toUpperCase()} SQUAD`;
+  document.getElementById("sidebarSub").textContent = (DATA.meta.players || []).filter(p => p !== "Other").join(" • ");
   document.getElementById("syncStatus").textContent = `Updated ${DATA.meta.updated_pretty || DATA.meta.updated_at || "Just now"}`;
-  document.getElementById("syncStatus").style.color = "var(--green)";
   state.activePlayers = new Set(DATA.meta.players || ["Smiley JR","ItzDeRose","ItzRubes","Other"]);
   buildPlayerPills();
   renderAll();
@@ -1406,70 +1976,69 @@ async function fetchStats() {
   try {
     const resp = await fetch(`./stats.json?t=${Date.now()}`, { cache: "no-store" });
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    const payload = await resp.json();
-    applyPayload(payload);
-  } catch (e) {
+    applyPayload(await resp.json());
+  } catch {
     document.getElementById("syncStatus").textContent = "Waiting for stats.json";
-    document.getElementById("syncStatus").style.color = "var(--amber)";
     document.getElementById("emptyState").style.display = "block";
-    buildPlayerPills();
-    renderAll();
+    buildPlayerPills(); renderAll();
   }
 }
 
-// Init controls
+// Init
 const expSel = document.getElementById("explorerSelect");
 expSel.innerHTML = EXPLORER_STATS.map(s => `<option value="${s}">${s}</option>`).join("");
 expSel.addEventListener("change", e => { state.explorerStat = e.target.value; renderAll(); });
-
 document.getElementById("modeSelect").addEventListener("change", e => { state.mode = e.target.value; renderAll(); });
-document.querySelectorAll("#timeSeg button").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll("#timeSeg button").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    state.tf = btn.dataset.tf;
-    renderAll();
-  });
-});
-document.querySelectorAll("#hmModeSeg button").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll("#hmModeSeg button").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    state.hmMode = btn.dataset.hm;
-    renderAll();
-  });
-});
-document.querySelectorAll("#navTabs .tab-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll("#navTabs .tab-btn").forEach(b => b.classList.remove("active"));
-    document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
-    btn.classList.add("active");
-    document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
-  });
-});
+document.querySelectorAll("#timeSeg button").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll("#timeSeg button").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active"); state.tf = btn.dataset.tf; renderAll();
+}));
+document.querySelectorAll("#hmModeSeg button").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll("#hmModeSeg button").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active"); state.hmMode = btn.dataset.hm; renderAll();
+}));
+document.querySelectorAll("#navTabs .nav-item").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll("#navTabs .nav-item").forEach(b => b.classList.remove("active"));
+  document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+  btn.classList.add("active"); document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+}));
 document.getElementById("refreshBtn").addEventListener("click", fetchStats);
 document.getElementById("localFileInput").addEventListener("change", e => {
-  const file = e.target.files[0];
-  if (!file) return;
+  const file = e.target.files[0]; if (!file) return;
   const reader = new FileReader();
-  reader.onload = ev => {
-    try { applyPayload(JSON.parse(ev.target.result)); }
-    catch { alert("Invalid stats.json file."); }
-  };
+  reader.onload = ev => { try { applyPayload(JSON.parse(ev.target.result)); } catch { alert("Invalid stats.json file."); } };
   reader.readAsText(file);
 });
 
-const c3d = document.getElementById("shot3dCanvas");
-c3d.addEventListener("mousedown", e => { cam3d.dragging = true; cam3d.lastX = e.clientX; cam3d.lastY = e.clientY; c3d.style.cursor = "grabbing"; });
-window.addEventListener("mouseup", () => { cam3d.dragging = false; if (c3d) c3d.style.cursor = "grab"; });
-window.addEventListener("mousemove", e => {
-  if (!cam3d.dragging) return;
-  cam3d.yaw += (e.clientX - cam3d.lastX) * 0.008;
-  cam3d.pitch = Math.max(0.08, Math.min(1.35, cam3d.pitch + (e.clientY - cam3d.lastY) * 0.008));
-  cam3d.lastX = e.clientX; cam3d.lastY = e.clientY;
-  draw3DShotOrigins();
+document.getElementById("mmSlider").addEventListener("input", e => {
+  mmState.idx = +e.target.value;
+  drawMinimapFrame(mmState.idx);
+});
+document.getElementById("mmPlayBtn").addEventListener("click", () => {
+  if (!mmState.frames.length) return;
+  mmState.playing = !mmState.playing;
+  document.getElementById("mmPlayBtn").textContent = mmState.playing ? "⏸ Pause" : "▶ Play";
+  if (mmState.timer) { clearInterval(mmState.timer); mmState.timer = null; }
+  if (mmState.playing) {
+    mmState.timer = setInterval(() => {
+      mmState.idx = (mmState.idx + 1) % mmState.frames.length;
+      drawMinimapFrame(mmState.idx);
+    }, Math.round(200 / mmState.speed));
+  }
+});
+document.getElementById("mmSpeedBtn").addEventListener("click", () => {
+  mmState.speed = mmState.speed === 1 ? 2 : (mmState.speed === 2 ? 4 : 1);
+  document.getElementById("mmSpeedBtn").textContent = `${mmState.speed}x`;
+  if (mmState.playing && mmState.timer) {
+    clearInterval(mmState.timer);
+    mmState.timer = setInterval(() => {
+      mmState.idx = (mmState.idx + 1) % mmState.frames.length;
+      drawMinimapFrame(mmState.idx);
+    }, Math.round(200 / mmState.speed));
+  }
 });
 
+initThreeStadium();
 fetchStats();
 </script>
 </body>
