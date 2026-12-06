@@ -227,8 +227,25 @@
   .chart-wrap-tall { position: relative; height: 310px; width: 100%; }
   .canvas-box { width: 100%; display: flex; flex-direction: column; align-items: center; }
   .canvas-box canvas { max-width: 100%; height: auto; border-radius: 10px; }
-  #threeContainer { width: 100%; height: 320px; border-radius: 10px; overflow: hidden; background: #060a14; position: relative; cursor: grab; }
-  #threeContainer:active { cursor: grabbing; }
+  #threeContainer, #replay3dContainer { width: 100%; height: 320px; border-radius: 10px; overflow: hidden; background: #060a14; position: relative; cursor: grab; }
+  #replay3dContainer { height: 420px; border: 1px solid rgba(56,189,248,0.25); }
+  #threeContainer:active, #replay3dContainer:active { cursor: grabbing; }
+  .ts-chip-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .ts-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(15, 23, 42, 0.9); border: 1px solid var(--border);
+    color: var(--txt); font-size: 0.75rem; font-weight: 700;
+    padding: 4px 10px; border-radius: 999px; cursor: pointer; transition: all 0.15s;
+  }
+  .ts-chip:hover { border-color: var(--blue); color: var(--blue); transform: translateY(-1px); }
+  .ts-chip.goal-blue { border-color: rgba(56,189,248,0.5); color: #7dd3fc; }
+  .ts-chip.goal-orange { border-color: rgba(249,115,22,0.5); color: #fdba74; }
+  .ts-chip.pin { border-color: rgba(168,85,247,0.55); color: #d8b4fe; }
+  .ts-input {
+    background: var(--bg-input); color: var(--txt); border: 1px solid var(--border);
+    border-radius: 8px; padding: 5px 8px; font-size: 0.78rem; font-weight: 700;
+    width: 68px; text-align: center; font-family: ui-monospace, monospace;
+  }
   .three-badge {
     position: absolute; top: 10px; right: 10px; z-index: 5;
     background: rgba(9, 13, 22, 0.85); border: 1px solid rgba(56, 189, 248, 0.4);
@@ -286,7 +303,7 @@
     <button class="nav-item active" data-tab="hub">🚀 Squad Hub</button>
     <button class="nav-item" data-tab="explorer">📈 Stat Explorer</button>
     <button class="nav-item" data-tab="chemistry">🎯 Net Heartbreak &amp; Links</button>
-    <button class="nav-item" data-tab="heatmap">🗺️ Field Touch Heatmap</button>
+    <button class="nav-item" data-tab="heatmap">🗺️ Field Location Heatmap</button>
     <button class="nav-item" data-tab="boost">🔥 Boost &amp; Flight Lab</button>
     <button class="nav-item" data-tab="positioning">🧭 Positioning &amp; Replay</button>
     <button class="nav-item" data-tab="synergy">🤝 Synergy &amp; Momentum</button>
@@ -445,8 +462,8 @@
     <section id="tab-heatmap" class="tab-panel">
       <div class="card" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;">
         <div>
-          <div class="kpi-title" style="color:var(--blue)">Full-Field Touch Regions &amp; Aerial Height</div>
-          <div class="kpi-sub">Normalized so Rocky Road always attacks UPWARD. Kickoff center spikes filtered out.</div>
+          <div class="kpi-title" style="color:var(--blue)">Full-Field Player Location Heatmap (From Saved Replays)</div>
+          <div class="kpi-sub">Built from actual car positions sampled every second in saved replays (normalized so Rocky Road always attacks UPWARD).</div>
         </div>
         <div class="seg" id="hmModeSeg">
           <button data-hm="regions" class="active">Player Regions</button>
@@ -456,7 +473,7 @@
       <div class="grid-4" id="hmKpis"></div>
       <div class="grid-3-2">
         <div class="card canvas-box"><canvas id="pitchCanvas" width="540" height="680"></canvas></div>
-        <div class="card"><div class="kpi-title" style="color:var(--purple)">Avg Touch Height (Meters)</div><div class="chart-wrap-tall" style="height:420px;"><canvas id="cTouchHeight"></canvas></div></div>
+        <div class="card"><div class="kpi-title" style="color:var(--purple)">Avg Car Height (Meters)</div><div class="chart-wrap-tall" style="height:420px;"><canvas id="cTouchHeight"></canvas></div></div>
       </div>
       <div class="section-hdr"><span>Playstyle Role Tags (Wall Play / Corner Grinding / Goalie Box)</span></div>
       <div class="card table-wrap" id="hmRolesTable" style="margin-bottom:14px;"></div>
@@ -501,19 +518,32 @@
         <div class="card">
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
             <div>
-              <div class="kpi-title" style="color:var(--teal)">2D Top-Down Mini-Map Scrubber (Latest Saved Replay)</div>
-              <div class="kpi-sub" id="mmMeta">Save a replay on v3.6 to unlock the interactive scrubber.</div>
+              <div class="kpi-title" style="color:var(--teal)">3D Interactive Replay Scrubber (Latest Saved Replay)</div>
+              <div class="kpi-sub" id="mmMeta">Save a replay on v4.0 to unlock 3D altitude &amp; goal timestamps.</div>
             </div>
-            <div style="display:flex;align-items:center;gap:6px;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <div class="seg" id="mmCamSeg">
+                <button data-cam="orbit" class="active">3D Orbit</button>
+                <button data-cam="broadcast">Broadcast</button>
+                <button data-cam="top">Top-Down</button>
+              </div>
+              <button class="btn" id="mmBackBtn">-5s</button>
               <button class="btn btn-primary" id="mmPlayBtn">▶ Play</button>
+              <button class="btn" id="mmFwdBtn">+5s</button>
               <button class="btn" id="mmSpeedBtn">1x</button>
-              <span id="mmClock" style="font-family:ui-monospace,monospace;font-size:0.82rem;font-weight:800;color:var(--blue);min-width:54px;text-align:right;">0:00</span>
+              <span id="mmClock" style="font-family:ui-monospace,monospace;font-size:0.84rem;font-weight:800;color:var(--blue);min-width:48px;text-align:right;">0:00</span>
             </div>
           </div>
-          <div class="canvas-box">
-            <canvas id="minimapCanvas" width="660" height="440" style="background:#070d19;"></canvas>
+          <div id="replay3dContainer">
+            <div class="three-badge" id="mm3dBadge">Drag to Orbit • Scroll to Zoom</div>
           </div>
-          <input type="range" id="mmSlider" min="0" max="0" value="0" style="width:100%;margin-top:10px;accent-color:#38bdf8;cursor:pointer;" />
+          <div style="display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap;">
+            <input type="range" id="mmSlider" min="0" max="0" value="0" style="flex:1;min-width:180px;accent-color:#38bdf8;cursor:pointer;" />
+            <input type="text" id="mmJumpInput" class="ts-input" placeholder="MM:SS" title="Jump to timestamp (e.g. 1:45)" />
+            <button class="btn" id="mmJumpBtn">Jump</button>
+            <button class="btn" id="mmPinBtn" style="border-color:rgba(168,85,247,0.5);color:#d8b4fe;">📌 Pin</button>
+          </div>
+          <div class="ts-chip-bar" id="mmTsChips"></div>
         </div>
         <div class="card">
           <div class="kpi-title" style="color:var(--amber);margin-bottom:8px;">Squad Camera Settings</div>
@@ -1461,46 +1491,52 @@ function renderChemistry(selNames, selLower) {
 
 function renderHeatmap(selNames, selLower) {
   const today = todayISO(), wAgo = daysAgoISO(6), sessDate = (getSessionStart() || "").slice(0, 10);
-  const touches = (DATA.touches || []).filter(t => {
-    if (!selLower.has((t[0]||"").toLowerCase())) return false;
-    if (state.mode !== "All Modes" && t[7] !== state.mode) return false;
-    const d = t[6] || "";
-    if (state.tf === "session" && d < (sessDate || today)) return false;
-    if (state.tf === "today" && d !== today) return false;
-    if (state.tf === "7d" && d < wAgo) return false;
+  const replays = (DATA.location_heatmaps || []).filter(h => {
+    if (state.mode !== "All Modes" && h.gamemode && h.gamemode !== "All Modes" && h.gamemode !== state.mode) return false;
+    const d = h.date_str || "";
+    if (state.tf === "session" && d && d < (sessDate || today)) return false;
+    if (state.tf === "today" && d && d !== today) return false;
+    if (state.tf === "7d" && d && d < wAgo) return false;
     return true;
   });
 
-  const activeNames = selNames.filter(n => n !== "Other" || touches.some(t => t[0] === "Other"));
   const FIELD_W = 4096, FIELD_L = 5120, THIRD_Y = 1707;
+  const activeNames = selNames.filter(n => n !== "Other" || replays.some(h => h.players && h.players["Other"]));
   const pData = {};
-  for (const n of activeNames) pData[n] = { pts: [], zs: [], pwrs: [], off:0, mid:0, def:0, air:0, wall:0, corner:0, goalie:0 };
-  let totOff = 0, totMid = 0, totDef = 0;
+  for (const n of activeNames) pData[n] = { pts: [], zs: [], off:0, mid:0, def:0, air:0, wall:0, corner:0, goalie:0 };
+  let totalPts = 0, totOff = 0, totMid = 0, totDef = 0;
 
-  for (const t of touches) {
-    const d = pData[t[0]]; if (!d) continue;
-    const tn = t[1], rx = t[2], ry = t[3], rz = t[4], pwr = t[5];
-    const nx = Math.max(-FIELD_W+60, Math.min(FIELD_W-60, tn === 1 ? -rx : rx));
-    const ny = Math.max(-FIELD_L+60, Math.min(FIELD_L-60, tn === 1 ? -ry : ry));
-    d.pts.push([nx, ny]); d.zs.push(rz); if (pwr > 0) d.pwrs.push(pwr);
-    if (ny >= THIRD_Y) { d.off++; totOff++; } else if (ny <= -THIRD_Y) { d.def++; totDef++; } else { d.mid++; totMid++; }
-    if (rz >= 300) d.air++;
-    if (Math.abs(nx) >= 3700 || (Math.abs(nx) >= 3300 && rz >= 550)) d.wall++;
-    if (Math.abs(nx) >= 2500 && Math.abs(ny) >= 3400) d.corner++;
-    if (ny <= -3500 && Math.abs(nx) <= 1600) d.goalie++;
+  for (const h of replays) {
+    const pMap = h.players || {};
+    for (const [rawName, arr] of Object.entries(pMap)) {
+      if (!selLower.has(rawName.toLowerCase())) continue;
+      const d = pData[rawName];
+      if (!d || !Array.isArray(arr)) continue;
+      for (const pt of arr) {
+        const nx = Math.max(-FIELD_W+60, Math.min(FIELD_W-60, +(pt[0]||0)));
+        const ny = Math.max(-FIELD_L+60, Math.min(FIELD_L-60, +(pt[1]||0)));
+        const rz = Math.max(0, +(pt[2]||0));
+        d.pts.push([nx, ny]); d.zs.push(rz); totalPts++;
+        if (ny >= THIRD_Y) { d.off++; totOff++; } else if (ny <= -THIRD_Y) { d.def++; totDef++; } else { d.mid++; totMid++; }
+        if (rz >= 250) d.air++;
+        if (Math.abs(nx) >= 3700 || (Math.abs(nx) >= 3300 && rz >= 500)) d.wall++;
+        if (Math.abs(nx) >= 2500 && Math.abs(ny) >= 3400) d.corner++;
+        if (ny <= -3500 && Math.abs(nx) <= 1600) d.goalie++;
+      }
+    }
   }
 
-  const totalT = touches.length;
-  const offPct = totalT ? (totOff/totalT*100).toFixed(1) : "--", defPct = totalT ? (totDef/totalT*100).toFixed(1) : "--";
+  const offPct = totalPts ? (totOff/totalPts*100).toFixed(1) : "--";
+  const defPct = totalPts ? (totDef/totalPts*100).toFixed(1) : "--";
   const airList = activeNames.filter(n => pData[n].zs.length).map(n => ({
-    n, avgM: pData[n].zs.reduce((a,b)=>a+b,0) / pData[n].zs.length / 100, airPct: pData[n].air / pData[n].zs.length * 100
+    n, avgM: pData[n].zs.reduce((a,b)=>a+b,0) / pData[n].zs.length / 100
   })).sort((a,b) => b.avgM - a.avgM);
 
   makeKpis("hmKpis", [
-    { title: "Logged Touches", val: totalT.toLocaleString(), sub: "BallHit events mapped", color: "var(--blue)" },
-    { title: "Offensive Third %", val: totalT ? `${offPct}%` : "--", sub: `${totOff.toLocaleString()} offensive touches`, color: "var(--green)" },
-    { title: "Defensive Third %", val: totalT ? `${defPct}%` : "--", sub: `${totDef.toLocaleString()} defensive touches`, color: "var(--red)" },
-    { title: "Aerial Specialist", val: airList.length ? displayName(airList[0].n) : "--", valColor: airList.length ? pColor(airList[0].n) : null, sub: airList.length ? `Avg ${airList[0].avgM.toFixed(2)} m` : "No touches", color: "var(--purple)" }
+    { title: "Replay Location Samples", val: totalPts.toLocaleString(), sub: `${replays.length} saved replay${replays.length===1?"":"s"} mapped`, color: "var(--blue)" },
+    { title: "Offensive Third %", val: totalPts ? `${offPct}%` : "--", sub: `${totOff.toLocaleString()}s in attacking third`, color: "var(--green)" },
+    { title: "Defensive Third %", val: totalPts ? `${defPct}%` : "--", sub: `${totDef.toLocaleString()}s in defensive third`, color: "var(--red)" },
+    { title: "Highest Avg Car Height", val: airList.length ? displayName(airList[0].n) : "--", valColor: airList.length ? pColor(airList[0].n) : null, sub: airList.length ? `Avg ${airList[0].avgM.toFixed(2)} m` : "Scan a replay on v4.1", color: "var(--purple)" }
   ]);
 
   const canvas = document.getElementById("pitchCanvas"), ctx = canvas.getContext("2d");
@@ -1522,14 +1558,14 @@ function renderHeatmap(selNames, selLower) {
   ctx.beginPath(); ctx.moveTo(padX, toY(0)); ctx.lineTo(padX+pW, toY(0)); ctx.stroke();
   ctx.beginPath(); ctx.arc(CW/2, toY(0), (900/(2*FIELD_W))*pW, 0, Math.PI*2); ctx.stroke();
 
-  if (totalT > 0) {
+  if (totalPts > 0) {
     ctx.save(); tracePitch(); ctx.clip();
     if (state.hmMode === "zones") {
       const xEd = [-FIELD_W, -FIELD_W/3, FIELD_W/3, FIELD_W], yEd = [-FIELD_L, -THIRD_Y, THIRD_Y, FIELD_L];
       for (let xi = 0; xi < 3; xi++) for (let yi = 0; yi < 3; yi++) {
         let zTot = 0, bestN = null, bestC = 0;
         for (const n of activeNames) {
-          const c = pData[n].pts.filter(([x,y]) => x>=xEd[xi] && x<xEd[xi+1] && y>=yEd[yi] && y<yEd[yi+1] && !(Math.abs(x)<160 && Math.abs(y)<160)).length;
+          const c = pData[n].pts.filter(([x,y]) => x>=xEd[xi] && x<xEd[xi+1] && y>=yEd[yi] && y<yEd[yi+1]).length;
           zTot += c; if (c > bestC) { bestC = c; bestN = n; }
         }
         if (zTot > 0 && bestN) {
@@ -1539,14 +1575,13 @@ function renderHeatmap(selNames, selLower) {
           ctx.fillStyle = "#f8fafc"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
           ctx.fillText(displayName(bestN), rx+rw/2, ry+rh/2-6);
           ctx.fillStyle = "#cbd5e1"; ctx.font = "600 11px Segoe UI";
-          ctx.fillText(`${Math.round(bestC/zTot*100)}% (${bestC})`, rx+rw/2, ry+rh/2+12);
+          ctx.fillText(`${Math.round(bestC/zTot*100)}% (${bestC}s)`, rx+rw/2, ry+rh/2+12);
         }
       }
     } else {
       const gw = 56, gh = 70, cellW = pW/gw, cellH = pH/gh;
       for (const n of activeNames) {
-        let pts = pData[n].pts.filter(([x,y]) => !(Math.abs(x)<160 && Math.abs(y)<160));
-        if (pts.length < 3) pts = pData[n].pts;
+        const pts = pData[n].pts;
         if (!pts.length) continue;
         const grid = new Float32Array(gw*gh);
         for (const [x,y] of pts) {
@@ -1560,26 +1595,31 @@ function renderHeatmap(selNames, selLower) {
         const [r,g,b] = hexToRgb(pColor(n));
         for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
           const v = Math.sqrt(grid[j*gw+i]/gMax);
-          if (v >= 0.48) { ctx.fillStyle = `rgba(${r},${g},${b},${v>=0.72?0.44:0.20})`; ctx.fillRect(padX+i*cellW, padY+j*cellH, cellW+0.6, cellH+0.6); }
+          if (v >= 0.44) { ctx.fillStyle = `rgba(${r},${g},${b},${v>=0.72?0.50:0.22})`; ctx.fillRect(padX+i*cellW, padY+j*cellH, cellW+0.6, cellH+0.6); }
         }
       }
     }
     ctx.restore();
+  } else {
+    ctx.fillStyle = "#94a3b8"; ctx.font = "bold 14px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText("Save or scan a replay on v4.1", CW/2, CH/2 - 8);
+    ctx.font = "600 12px Segoe UI";
+    ctx.fillText("to generate replay car location heatmaps", CW/2, CH/2 + 14);
   }
 
   drawChart("cTouchHeight", barConfig(activeNames.map(displayName), activeNames.map(n => pData[n].zs.length ? +(pData[n].zs.reduce((a,b)=>a+b,0)/pData[n].zs.length/100).toFixed(2) : 0), activeNames.map(pColor)));
-  makeTable("hmRolesTable", ["Player","Primary Role Tag","Wall Play %","Corner Grinding %","Goalie Box %","Aerial %"],
+  makeTable("hmRolesTable", ["Player","Primary Role Tag","Wall Play %","Corner Grinding %","Goalie Box %","Airborne %"],
     activeNames.map(n => {
-      const d = pData[n], c = d.zs.length; if (!c) return [n,"No data","-","-","-","-"];
+      const d = pData[n], c = d.zs.length; if (!c) return [n,"No replay data","-","-","-","-"];
       const wP=d.wall/c*100, cP=d.corner/c*100, gP=d.goalie/c*100, aP=d.air/c*100, oP=d.off/c*100;
-      const role = gP>=14 ? "Last-Man / Goalie" : (wP>=15 ? "Wall Rat" : (cP>=16 ? "Corner Grinder" : (aP>=25 ? "Aerial Specialist" : (oP>=40 ? "Aggressive Striker" : "All-Rounder"))));
+      const role = gP>=14 ? "Last-Man / Goalie" : (wP>=15 ? "Wall Rat" : (cP>=16 ? "Corner Grinder" : (aP>=22 ? "Aerial Specialist" : (oP>=40 ? "Aggressive Striker" : "Midfield Anchor"))));
       return [n, role, `${wP.toFixed(1)}%`, `${cP.toFixed(1)}%`, `${gP.toFixed(1)}%`, `${aP.toFixed(1)}%`];
     })
   );
-  makeTable("hmTable", ["Player","Touches","Offense %","Midfield %","Defense %","Avg Height","Aerial %","Avg Hit Power"],
+  makeTable("hmTable", ["Player","Samples (s)","Offense %","Midfield %","Defense %","Avg Height","Airborne %"],
     activeNames.map(n => {
-      const d = pData[n], c = d.zs.length; if (!c) return [n,0,"-","-","-","-","-","-"];
-      return [n, c.toLocaleString(), `${(d.off/c*100).toFixed(1)}%`, `${(d.mid/c*100).toFixed(1)}%`, `${(d.def/c*100).toFixed(1)}%`, `${(d.zs.reduce((a,b)=>a+b,0)/c/100).toFixed(2)} m`, `${(d.air/c*100).toFixed(1)}%`, d.pwrs.length ? `${uuToKmh(d.pwrs.reduce((a,b)=>a+b,0)/d.pwrs.length).toFixed(1)} KM/H` : "-"];
+      const d = pData[n], c = d.zs.length; if (!c) return [n,0,"-","-","-","-","-"];
+      return [n, c.toLocaleString(), `${(d.off/c*100).toFixed(1)}%`, `${(d.mid/c*100).toFixed(1)}%`, `${(d.def/c*100).toFixed(1)}%`, `${(d.zs.reduce((a,b)=>a+b,0)/c/100).toFixed(2)} m`, `${(d.air/c*100).toFixed(1)}%`];
     })
   );
 }
@@ -1647,52 +1687,245 @@ function renderBoost(pList) {
   );
 }
 
-let mmState = { playing: false, idx: 0, speed: 1, timer: null, frames: [] };
+let mmState = { playing: false, idx: 0, speed: 1, timer: null, frames: [], goals: [], pins: [], camMode: "orbit", ctx3d: null };
+
+function fmtClockSec(sec) {
+  const s = Math.max(0, Math.floor(sec || 0));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+function makeLabelSprite(text, colorHex) {
+  const c = document.createElement("canvas");
+  c.width = 256; c.height = 64;
+  const g = c.getContext("2d");
+  g.fillStyle = "rgba(9, 13, 22, 0.82)";
+  g.beginPath(); g.roundRect(14, 10, 228, 44, 12); g.fill();
+  g.strokeStyle = colorHex; g.lineWidth = 3; g.stroke();
+  g.fillStyle = "#f8fafc"; g.font = "bold 24px Segoe UI"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText(text.slice(0, 14), 128, 33);
+  const tex = new THREE.CanvasTexture(c);
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+  const sp = new THREE.Sprite(mat);
+  sp.scale.set(11.5, 2.9, 1);
+  return sp;
+}
+
+function initReplay3D() {
+  const container = document.getElementById("replay3dContainer");
+  if (!container || typeof THREE === "undefined" || mmState.ctx3d) return;
+  const w = container.clientWidth || 640, h = container.clientHeight || 420;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(46, w / h, 0.5, 500);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setSize(w, h);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  container.appendChild(renderer.domElement);
+
+  // Lights
+  scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+  const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+  dirLight.position.set(30, 80, 40);
+  scene.add(dirLight);
+
+  // 3D Rocket League Pitch (Y -> X axis, X -> Z axis, Z -> Y axis)
+  const FL = 51.20, FW = 40.96, CEIL = 20.44, GH = 6.43, GW = 8.93, GD = 8.8;
+  // Pitch floor
+  const floorGeo = new THREE.PlaneGeometry(FL * 2, FW * 2);
+  const floorMat = new THREE.MeshBasicMaterial({ color: 0x0b1d17, side: THREE.DoubleSide });
+  const floor = new THREE.Mesh(floorGeo, floorMat);
+  floor.rotation.x = -Math.PI / 2;
+  scene.add(floor);
+
+  // Pitch border + midfield + center circle
+  const lineMat = new THREE.LineBasicMaterial({ color: 0x475569 });
+  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(-FL, 0.05, -FW), new THREE.Vector3(FL, 0.05, -FW),
+    new THREE.Vector3(FL, 0.05, FW), new THREE.Vector3(-FL, 0.05, FW), new THREE.Vector3(-FL, 0.05, -FW)
+  ]), lineMat));
+  // Ceiling wireframe & 4 corner pillars for 3D depth
+  const ceilMat = new THREE.LineBasicMaterial({ color: 0x1e293b, transparent: true, opacity: 0.55 });
+  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(-FL, CEIL, -FW), new THREE.Vector3(FL, CEIL, -FW),
+    new THREE.Vector3(FL, CEIL, FW), new THREE.Vector3(-FL, CEIL, FW), new THREE.Vector3(-FL, CEIL, -FW)
+  ]), ceilMat));
+  for (const [cx, cz] of [[-FL,-FW],[FL,-FW],[FL,FW],[-FL,FW]]) {
+    scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(cx,0,cz), new THREE.Vector3(cx,CEIL,cz)]), ceilMat));
+  }
+  // Midfield line & circle
+  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0.06,-FW), new THREE.Vector3(0,0.06,FW)]), new THREE.LineBasicMaterial({ color: 0x334155 })));
+  const cPts = [];
+  for (let i = 0; i <= 48; i++) { const a = (i/48)*Math.PI*2; cPts.push(new THREE.Vector3(Math.cos(a)*9, 0.06, Math.sin(a)*9)); }
+  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(cPts), new THREE.LineBasicMaterial({ color: 0x334155 })));
+
+  // 3D Goal Boxes (Blue at -X, Orange at +X)
+  function addGoal(xSign, hex) {
+    const x0 = xSign * FL, x1 = xSign * (FL + GD);
+    const mat = new THREE.LineBasicMaterial({ color: hex });
+    const segs = [
+      [x0,0,-GW, x0,GH,-GW], [x0,GH,-GW, x0,GH,GW], [x0,GH,GW, x0,0,GW],
+      [x1,0,-GW, x1,GH,-GW], [x1,GH,-GW, x1,GH,GW], [x1,GH,GW, x1,0,GW],
+      [x0,0,-GW, x1,0,-GW], [x0,GH,-GW, x1,GH,-GW], [x0,GH,GW, x1,GH,GW], [x0,0,GW, x1,0,GW]
+    ];
+    for (const s of segs) {
+      scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(s[0],s[1],s[2]), new THREE.Vector3(s[3],s[4],s[5])]), mat));
+    }
+  }
+  addGoal(-1, 0x38bdf8);
+  addGoal(1, 0xf97316);
+
+  // Big Boost Pads (6 golden glowing rings)
+  const padGeo = new THREE.RingGeometry(1.1, 1.6, 16);
+  const padMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide, transparent: true, opacity: 0.7 });
+  for (const [py, px] of [[-42.4,-30.7],[-42.4,30.7],[0,-35.8],[0,35.8],[42.4,-30.7],[42.4,30.7]]) {
+    const m = new THREE.Mesh(padGeo, padMat);
+    m.rotation.x = -Math.PI / 2; m.position.set(py, 0.08, px);
+    scene.add(m);
+  }
+
+  // Ball + ground shadow + altitude drop-line
+  const ballMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(1.5, 20, 20),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x22c55e, emissiveIntensity: 0.45, roughness: 0.25 })
+  );
+  scene.add(ballMesh);
+  const ballShadow = new THREE.Mesh(
+    new THREE.RingGeometry(0.9, 1.5, 20),
+    new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
+  );
+  ballShadow.rotation.x = -Math.PI / 2; ballShadow.position.y = 0.08;
+  scene.add(ballShadow);
+  const ballDropGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), new THREE.Vector3(0,1,0)]);
+  const ballDrop = new THREE.Line(ballDropGeo, new THREE.LineBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.5 }));
+  scene.add(ballDrop);
+
+  const carGroup = new THREE.Group();
+  scene.add(carGroup);
+  const carPool = {};
+
+  const orbit = { yaw: 0.0, pitch: 0.62, dist: 122, dragging: false, lx: 0, ly: 0 };
+  container.addEventListener("mousedown", e => { orbit.dragging = true; orbit.lx = e.clientX; orbit.ly = e.clientY; });
+  window.addEventListener("mouseup", () => { orbit.dragging = false; });
+  window.addEventListener("mousemove", e => {
+    if (!orbit.dragging || mmState.camMode !== "orbit") return;
+    orbit.yaw -= (e.clientX - orbit.lx) * 0.008;
+    orbit.pitch = Math.max(0.15, Math.min(1.52, orbit.pitch + (e.clientY - orbit.ly) * 0.008));
+    orbit.lx = e.clientX; orbit.ly = e.clientY;
+  });
+  container.addEventListener("wheel", e => {
+    if (mmState.camMode !== "orbit") return;
+    e.preventDefault();
+    orbit.dist = Math.max(55, Math.min(200, orbit.dist + e.deltaY * 0.08));
+  }, { passive: false });
+
+  function animate() {
+    requestAnimationFrame(animate);
+    if (mmState.camMode === "top") {
+      camera.position.set(0, 128, 0.01);
+      camera.lookAt(0, 0, 0);
+    } else if (mmState.camMode === "broadcast") {
+      const bx = ballMesh.position.x * 0.35;
+      camera.position.set(bx, 48, 86);
+      camera.lookAt(ballMesh.position.x * 0.55, 4, ballMesh.position.z * 0.3);
+    } else {
+      camera.position.x = Math.sin(orbit.yaw) * Math.cos(orbit.pitch) * orbit.dist;
+      camera.position.y = Math.sin(orbit.pitch) * orbit.dist;
+      camera.position.z = Math.cos(orbit.yaw) * Math.cos(orbit.pitch) * orbit.dist;
+      camera.lookAt(0, 4, 0);
+    }
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  mmState.ctx3d = { scene, camera, renderer, ballMesh, ballShadow, ballDrop, carGroup, carPool, container };
+  window.addEventListener("resize", () => {
+    const nw = container.clientWidth || 640, nh = container.clientHeight || 420;
+    camera.aspect = nw / nh; camera.updateProjectionMatrix(); renderer.setSize(nw, nh);
+  });
+}
+
 function drawMinimapFrame(idx) {
-  const canvas = document.getElementById("minimapCanvas");
-  if (!canvas || !mmState.frames.length) return;
-  const ctx = canvas.getContext("2d");
-  const W = canvas.width, H = canvas.height;
-  const padX = 28, padY = 24, pW = W - padX*2, pH = H - padY*2;
-  // Horizontal pitch: Y (-5120..+5120) maps to X, X (-4096..+4096) maps to Y
-  const toX = y => padX + ((y + 5120) / 10240) * pW;
-  const toY = x => padY + ((x + 4096) / 8192) * pH;
+  if (!mmState.frames.length) return;
+  if (!mmState.ctx3d) initReplay3D();
+  const c3 = mmState.ctx3d;
+  if (!c3) return;
 
-  ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = "#08121f"; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = "#0d1f18"; ctx.fillRect(padX, padY, pW, pH);
-  ctx.strokeStyle = "#475569"; ctx.lineWidth = 2; ctx.strokeRect(padX, padY, pW, pH);
-  ctx.strokeStyle = "#334155"; ctx.lineWidth = 1.2;
-  ctx.beginPath(); ctx.moveTo(W/2, padY); ctx.lineTo(W/2, padY+pH); ctx.stroke();
-  ctx.beginPath(); ctx.arc(W/2, H/2, 42, 0, Math.PI*2); ctx.stroke();
-  // Blue goal (left, -Y) & Orange goal (right, +Y)
-  ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 3; ctx.strokeRect(padX-12, toY(-893), 12, toY(893)-toY(-893));
-  ctx.strokeStyle = "#f97316"; ctx.strokeRect(padX+pW, toY(-893), 12, toY(893)-toY(-893));
+  const fr = mmState.frames[Math.min(Math.max(0, idx), mmState.frames.length - 1)];
+  // Backward-compatible: supports both 2D [t, bx, by, players] and 3D [t, bx, by, bz, players]
+  const is3d = fr.length >= 5 && Array.isArray(fr[4]);
+  const tSec = fr[0], bx = fr[1], by = fr[2], bz = is3d ? fr[3] : 93;
+  const players = is3d ? fr[4] : fr[3];
 
-  const fr = mmState.frames[Math.min(idx, mmState.frames.length - 1)];
-  const [tSec, bx, by, players] = fr;
-  const mins = Math.floor(tSec / 60), secs = Math.floor(tSec % 60);
-  document.getElementById("mmClock").textContent = `${mins}:${String(secs).padStart(2,"0")}`;
+  document.getElementById("mmClock").textContent = fmtClockSec(tSec);
   document.getElementById("mmSlider").value = String(idx);
 
-  for (const [nm, tm, px, py, bst] of players) {
-    const cx = toX(py), cy = toY(px);
-    const col = tm === 0 ? "#38bdf8" : "#f97316";
-    // Boost arc
-    ctx.beginPath();
-    ctx.arc(cx, cy, 11, -Math.PI/2, -Math.PI/2 + (Math.PI*2)*(bst/100));
-    ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2.5; ctx.stroke();
-    // Car dot
-    ctx.beginPath(); ctx.arc(cx, cy, 7.5, 0, Math.PI*2);
-    ctx.fillStyle = col; ctx.fill();
-    ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = 1.2; ctx.stroke();
-    ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 10px Segoe UI"; ctx.textAlign = "center";
-    ctx.fillText(displayName(nm).slice(0, 10), cx, cy - 14);
+  // Map RL (x, y, z) -> Three.js (y/100, z/100, x/100)
+  const bX = by / 100, bY = Math.max(0.95, bz / 100), bZ = bx / 100;
+  c3.ballMesh.position.set(bX, bY, bZ);
+  c3.ballShadow.position.set(bX, 0.08, bZ);
+  c3.ballDrop.geometry.setFromPoints([new THREE.Vector3(bX, 0.08, bZ), new THREE.Vector3(bX, bY, bZ)]);
+
+  const seen = new Set();
+  for (const pArr of players) {
+    const p3d = pArr.length >= 6;
+    const nm = pArr[0], tm = pArr[1], px = pArr[2], py = pArr[3], pz = p3d ? pArr[4] : 17, bst = p3d ? pArr[5] : pArr[4];
+    const key = `${tm}_${nm}`;
+    seen.add(key);
+    let obj = c3.carPool[key];
+    if (!obj) {
+      const hex = tm === 0 ? "#38bdf8" : "#f97316";
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(2.6, 1.3, 1.8),
+        new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.35, roughness: 0.35 })
+      );
+      const drop = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), new THREE.Vector3(0,1,0)]),
+        new THREE.LineBasicMaterial({ color: hex, transparent: true, opacity: 0.45 })
+      );
+      const label = makeLabelSprite(displayName(nm), hex);
+      c3.carGroup.add(body); c3.carGroup.add(drop); c3.carGroup.add(label);
+      obj = { body, drop, label };
+      c3.carPool[key] = obj;
+    }
+    const cX = py / 100, cY = Math.max(0.7, pz / 100), cZ = px / 100;
+    obj.body.position.set(cX, cY, cZ);
+    obj.body.visible = true;
+    obj.drop.geometry.setFromPoints([new THREE.Vector3(cX, 0.08, cZ), new THREE.Vector3(cX, cY, cZ)]);
+    obj.drop.visible = true;
+    obj.label.position.set(cX, cY + 2.8, cZ);
+    obj.label.visible = true;
   }
-  // Ball
-  ctx.beginPath(); ctx.arc(toX(by), toY(bx), 6.5, 0, Math.PI*2);
-  ctx.fillStyle = "#ffffff"; ctx.fill();
-  ctx.strokeStyle = "#22c55e"; ctx.lineWidth = 2; ctx.stroke();
+  for (const [k, obj] of Object.entries(c3.carPool)) {
+    if (!seen.has(k)) { obj.body.visible = false; obj.drop.visible = false; obj.label.visible = false; }
+  }
+}
+
+function jumpToReplayTime(targetSec) {
+  if (!mmState.frames.length) return;
+  let bestIdx = 0, bestDiff = Infinity;
+  for (let i = 0; i < mmState.frames.length; i++) {
+    const diff = Math.abs(mmState.frames[i][0] - targetSec);
+    if (diff < bestDiff) { bestDiff = diff; bestIdx = i; }
+  }
+  mmState.idx = bestIdx;
+  drawMinimapFrame(bestIdx);
+}
+
+function renderReplayTimestampChips() {
+  const bar = document.getElementById("mmTsChips");
+  if (!bar) return;
+  const chips = [];
+  for (const g of (mmState.goals || [])) {
+    const cls = g.team === 0 ? "goal-blue" : "goal-orange";
+    const jumpT = Math.max(0, (g.t || 0) - 3.5);
+    chips.push(`<button class="ts-chip ${cls}" data-t="${jumpT}"><span>${g.label || "⚽ Goal"}</span><span style="opacity:0.75">${fmtClockSec(g.t)}</span></button>`);
+  }
+  for (const p of (mmState.pins || [])) {
+    chips.push(`<button class="ts-chip pin" data-t="${p.t}"><span>📌 ${p.label}</span><span style="opacity:0.75">${fmtClockSec(p.t)}</span></button>`);
+  }
+  bar.innerHTML = chips.length ? chips.join("") : `<span style="font-size:0.74rem;color:var(--muted);">Tip: Use <strong>Jump (MM:SS)</strong> or click <strong>📌 Pin</strong> to bookmark plays. Goal timestamps auto-appear on v4.0 replays.</span>`;
+  bar.querySelectorAll(".ts-chip").forEach(btn => {
+    btn.addEventListener("click", () => jumpToReplayTime(parseFloat(btn.dataset.t || "0")));
+  });
 }
 
 function renderPositioning(pList) {
@@ -1759,15 +1992,18 @@ function renderPositioning(pList) {
   const camRows = Object.entries(cams).map(([nm, c]) => [nm, c.fov, c.distance, c.height, c.angle, c.stiffness, c.swivel]);
   makeTable("camTable", ["Player","FOV","Dist","Height","Angle","Stiff","Swivel"], camRows);
 
-  // Mini-Map Scrubber setup
+  // 3D Replay Scrubber setup
   const mm = DATA.latest_minimap;
   if (mm && Array.isArray(mm.frames) && mm.frames.length) {
     mmState.frames = mm.frames;
+    mmState.goals = Array.isArray(mm.goals) ? mm.goals : [];
     mmState.idx = 0;
-    document.getElementById("mmMeta").textContent = `${mm.arena || "Arena"} • ${mm.recorded_at || ""} (${mm.frames.length} frames)`;
+    const totalDur = fmtClockSec(mm.frames[mm.frames.length - 1][0]);
+    document.getElementById("mmMeta").textContent = `${mm.arena || "Arena"} • ${mm.recorded_at || ""} • ${totalDur} (${mm.frames.length} frames)`;
     const slider = document.getElementById("mmSlider");
     slider.max = String(mm.frames.length - 1);
     slider.value = "0";
+    renderReplayTimestampChips();
     drawMinimapFrame(0);
   }
 }
@@ -2079,6 +2315,19 @@ document.querySelectorAll("#navTabs .nav-item").forEach(btn => btn.addEventListe
   document.querySelectorAll("#navTabs .nav-item").forEach(b => b.classList.remove("active"));
   document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
   btn.classList.add("active"); document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+  if (btn.dataset.tab === "positioning") {
+    setTimeout(() => {
+      if (!mmState.ctx3d) initReplay3D();
+      if (mmState.ctx3d) {
+        const c = mmState.ctx3d.container;
+        const nw = c.clientWidth || 640, nh = c.clientHeight || 420;
+        mmState.ctx3d.camera.aspect = nw / nh;
+        mmState.ctx3d.camera.updateProjectionMatrix();
+        mmState.ctx3d.renderer.setSize(nw, nh);
+        if (mmState.frames.length) drawMinimapFrame(mmState.idx);
+      }
+    }, 60);
+  }
 }));
 document.getElementById("refreshBtn").addEventListener("click", fetchStats);
 document.getElementById("localFileInput").addEventListener("change", e => {
@@ -2114,6 +2363,45 @@ document.getElementById("mmSpeedBtn").addEventListener("click", () => {
       drawMinimapFrame(mmState.idx);
     }, Math.round(200 / mmState.speed));
   }
+});
+
+document.querySelectorAll("#mmCamSeg button").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll("#mmCamSeg button").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  mmState.camMode = btn.dataset.cam;
+  document.getElementById("mm3dBadge").textContent = mmState.camMode === "orbit" ? "Drag to Orbit • Scroll to Zoom" : (mmState.camMode === "broadcast" ? "Broadcast Ball Cam" : "Top-Down 2D Cam");
+}));
+
+document.getElementById("mmBackBtn").addEventListener("click", () => {
+  if (!mmState.frames.length) return;
+  const curT = mmState.frames[mmState.idx][0] || 0;
+  jumpToReplayTime(Math.max(0, curT - 5));
+});
+document.getElementById("mmFwdBtn").addEventListener("click", () => {
+  if (!mmState.frames.length) return;
+  const curT = mmState.frames[mmState.idx][0] || 0;
+  jumpToReplayTime(curT + 5);
+});
+document.getElementById("mmJumpBtn").addEventListener("click", () => {
+  const raw = (document.getElementById("mmJumpInput").value || "").trim();
+  if (!raw) return;
+  const parts = raw.split(":").map(Number);
+  let sec = 0;
+  if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) sec = parts[0] * 60 + parts[1];
+  else if (parts.length === 1 && !isNaN(parts[0])) sec = parts[0];
+  else return;
+  jumpToReplayTime(sec);
+});
+document.getElementById("mmJumpInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") document.getElementById("mmJumpBtn").click();
+});
+document.getElementById("mmPinBtn").addEventListener("click", () => {
+  if (!mmState.frames.length) return;
+  const curT = mmState.frames[mmState.idx][0] || 0;
+  const note = prompt("Label this timestamp (optional):", `Play #${mmState.pins.length + 1}`);
+  if (note === null) return;
+  mmState.pins.push({ t: curT, label: note.trim() || `Pin ${mmState.pins.length + 1}` });
+  renderReplayTimestampChips();
 });
 
 initThreeStadium();
