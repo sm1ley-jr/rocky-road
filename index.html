@@ -275,6 +275,34 @@
     background: rgba(17, 24, 39, 0.85); border: 1px dashed #334155; border-radius: 12px;
     padding: 26px; text-align: center; color: var(--muted); margin-bottom: 16px;
   }
+  .tug-row {
+    position: relative; display: flex; align-items: center; justify-content: space-between;
+    height: 30px; margin-bottom: 6px; border-radius: 7px; overflow: hidden;
+    background: #090e1a; border: 1px solid rgba(51,65,85,0.45);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.78rem; font-weight: 800;
+  }
+  .tug-left {
+    height: 100%; display: flex; align-items: center; padding-left: 10px;
+    background: linear-gradient(90deg, #0284c7, #38bdf8); color: #fff;
+    transition: width 0.35s ease; z-index: 1; white-space: nowrap;
+  }
+  .tug-right {
+    height: 100%; display: flex; align-items: center; justify-content: flex-end; padding-right: 10px;
+    background: linear-gradient(270deg, #ea580c, #f97316); color: #fff;
+    transition: width 0.35s ease; z-index: 1; white-space: nowrap;
+  }
+  .tug-center-lbl {
+    position: absolute; left: 50%; transform: translateX(-50%); z-index: 2;
+    padding: 1px 10px; border-radius: 6px; background: rgba(7, 11, 20, 0.88);
+    border: 1px solid rgba(148, 163, 184, 0.25); color: #f8fafc;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 0.72rem; font-weight: 800; pointer-events: none; white-space: nowrap;
+  }
+  .tug-midline {
+    position: absolute; left: 50%; top: 0; bottom: 0; width: 1.5px;
+    background: rgba(248, 250, 252, 0.35); z-index: 3; pointer-events: none;
+  }
 
   /* Responsive */
   @media (max-width: 1120px) {
@@ -513,6 +541,25 @@
       </div>
       <div class="section-hdr"><span>Positioning &amp; Rotation Splits</span></div>
       <div class="card table-wrap" id="posTable" style="margin-bottom:16px;"></div>
+
+      <div class="section-hdr"><span>Team Stats Overview (Tug-of-War)</span></div>
+      <div class="card" id="bcTeamOverviewCard" style="margin-bottom:16px;">
+        <div class="kpi-sub" id="bcOvMeta" style="margin-bottom:10px;">Save or scan a replay on v4.2 to populate team comparison bars.</div>
+        <div id="bcTugBars"></div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:16px;">
+        <div class="card">
+          <div class="kpi-title" style="color:var(--blue);margin-bottom:8px;">Possession (Ball Touch Time)</div>
+          <div class="chart-wrap" style="height:220px;"><canvas id="cBcPossPie"></canvas></div>
+          <div class="kpi-sub" id="bcPossDesc" style="margin-top:8px;">Time the ball spends in each team's possession after a touch.</div>
+        </div>
+        <div class="card">
+          <div class="kpi-title" style="color:var(--amber);margin-bottom:8px;">Pressure (Time Ball Is on Each Side)</div>
+          <div class="chart-wrap" style="height:220px;"><canvas id="cBcPressPie"></canvas></div>
+          <div class="kpi-sub" id="bcPressDesc" style="margin-top:8px;">Percentage of match time spent in Blue vs. Orange territory.</div>
+        </div>
+      </div>
 
       <div class="grid-3-2">
         <div class="card">
@@ -1715,35 +1762,69 @@ function initReplay3D() {
   if (!container || typeof THREE === "undefined" || mmState.ctx3d) return;
   const w = container.clientWidth || 640, h = container.clientHeight || 420;
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(46, w / h, 0.5, 500);
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  scene.fog = new THREE.FogExp2(0x060a14, 0.0028);
+
+  const camera = new THREE.PerspectiveCamera(42, w / h, 0.4, 600);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.setSize(w, h);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   container.appendChild(renderer.domElement);
 
-  // Lights
-  scene.add(new THREE.AmbientLight(0xffffff, 0.72));
-  const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
-  dirLight.position.set(30, 80, 40);
-  scene.add(dirLight);
+  // Studio + Stadium Lighting
+  scene.add(new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 0.85));
+  const keyLight = new THREE.DirectionalLight(0xffffff, 1.25);
+  keyLight.position.set(28, 85, 36);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.width = 2048;
+  keyLight.shadow.mapSize.height = 2048;
+  keyLight.shadow.camera.near = 10;
+  keyLight.shadow.camera.far = 220;
+  const dCam = 65;
+  keyLight.shadow.camera.left = -dCam; keyLight.shadow.camera.right = dCam;
+  keyLight.shadow.camera.top = dCam; keyLight.shadow.camera.bottom = -dCam;
+  scene.add(keyLight);
+  const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.45);
+  rimLight.position.set(-50, 35, -45);
+  scene.add(rimLight);
 
   // 3D Rocket League Pitch (Y -> X axis, X -> Z axis, Z -> Y axis)
   const FL = 51.20, FW = 40.96, CEIL = 20.44, GH = 6.43, GW = 8.93, GD = 8.8;
-  // Pitch floor
-  const floorGeo = new THREE.PlaneGeometry(FL * 2, FW * 2);
-  const floorMat = new THREE.MeshBasicMaterial({ color: 0x0b1d17, side: THREE.DoubleSide });
-  const floor = new THREE.Mesh(floorGeo, floorMat);
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(FL * 2, FW * 2),
+    new THREE.MeshStandardMaterial({ color: 0x0b221a, roughness: 0.78, metalness: 0.08 })
+  );
   floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
   scene.add(floor);
 
-  // Pitch border + midfield + center circle
-  const lineMat = new THREE.LineBasicMaterial({ color: 0x475569 });
+  // Subtle turf stripes along pitch length
+  const stripeMat = new THREE.MeshBasicMaterial({ color: 0x0f2b21, transparent: true, opacity: 0.45 });
+  for (let s = -4; s < 4; s++) {
+    if (Math.abs(s) % 2 === 1) continue;
+    const st = new THREE.Mesh(new THREE.PlaneGeometry(FL * 0.25, FW * 2), stripeMat);
+    st.rotation.x = -Math.PI / 2;
+    st.position.set((s + 0.5) * (FL * 0.25), 0.02, 0);
+    scene.add(st);
+  }
+
+  // Crisp Pitch Boundary, Midfield & Center Circle
+  const lineMat = new THREE.LineBasicMaterial({ color: 0x64748b });
   scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
     new THREE.Vector3(-FL, 0.05, -FW), new THREE.Vector3(FL, 0.05, -FW),
     new THREE.Vector3(FL, 0.05, FW), new THREE.Vector3(-FL, 0.05, FW), new THREE.Vector3(-FL, 0.05, -FW)
   ]), lineMat));
-  // Ceiling wireframe & 4 corner pillars for 3D depth
-  const ceilMat = new THREE.LineBasicMaterial({ color: 0x1e293b, transparent: true, opacity: 0.55 });
+
+  // Translucent 3D Arena Walls & Ceiling Grid
+  const wallMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.035, side: THREE.DoubleSide, depthWrite: false });
+  const sideWallGeo = new THREE.PlaneGeometry(FL * 2, CEIL);
+  const wNorth = new THREE.Mesh(sideWallGeo, wallMat); wNorth.position.set(0, CEIL/2, -FW); scene.add(wNorth);
+  const wSouth = new THREE.Mesh(sideWallGeo, wallMat); wSouth.position.set(0, CEIL/2, FW); scene.add(wSouth);
+
+  const ceilMat = new THREE.LineBasicMaterial({ color: 0x334155, transparent: true, opacity: 0.5 });
   scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
     new THREE.Vector3(-FL, CEIL, -FW), new THREE.Vector3(FL, CEIL, -FW),
     new THREE.Vector3(FL, CEIL, FW), new THREE.Vector3(-FL, CEIL, FW), new THREE.Vector3(-FL, CEIL, -FW)
@@ -1751,13 +1832,13 @@ function initReplay3D() {
   for (const [cx, cz] of [[-FL,-FW],[FL,-FW],[FL,FW],[-FL,FW]]) {
     scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(cx,0,cz), new THREE.Vector3(cx,CEIL,cz)]), ceilMat));
   }
-  // Midfield line & circle
-  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0.06,-FW), new THREE.Vector3(0,0.06,FW)]), new THREE.LineBasicMaterial({ color: 0x334155 })));
-  const cPts = [];
-  for (let i = 0; i <= 48; i++) { const a = (i/48)*Math.PI*2; cPts.push(new THREE.Vector3(Math.cos(a)*9, 0.06, Math.sin(a)*9)); }
-  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(cPts), new THREE.LineBasicMaterial({ color: 0x334155 })));
 
-  // 3D Goal Boxes (Blue at -X, Orange at +X)
+  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0.06,-FW), new THREE.Vector3(0,0.06,FW)]), new THREE.LineBasicMaterial({ color: 0x475569 })));
+  const cPts = [];
+  for (let i = 0; i <= 64; i++) { const a = (i/64)*Math.PI*2; cPts.push(new THREE.Vector3(Math.cos(a)*9.16, 0.06, Math.sin(a)*9.16)); }
+  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(cPts), new THREE.LineBasicMaterial({ color: 0x475569 })));
+
+  // 3D Goal Cages (Blue at -X, Orange at +X)
   function addGoal(xSign, hex) {
     const x0 = xSign * FL, x1 = xSign * (FL + GD);
     const mat = new THREE.LineBasicMaterial({ color: hex });
@@ -1769,68 +1850,86 @@ function initReplay3D() {
     for (const s of segs) {
       scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(s[0],s[1],s[2]), new THREE.Vector3(s[3],s[4],s[5])]), mat));
     }
+    const postGeo = new THREE.CylinderGeometry(0.22, 0.22, GH, 12);
+    const postMat = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.4 });
+    for (const zPost of [-GW, GW]) {
+      const pMesh = new THREE.Mesh(postGeo, postMat);
+      pMesh.position.set(x0, GH/2, zPost);
+      scene.add(pMesh);
+    }
   }
   addGoal(-1, 0x38bdf8);
   addGoal(1, 0xf97316);
 
-  // Big Boost Pads (6 golden glowing rings)
-  const padGeo = new THREE.RingGeometry(1.1, 1.6, 16);
-  const padMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide, transparent: true, opacity: 0.7 });
+  // Big & Small Boost Pads
+  const bigPadGeo = new THREE.RingGeometry(1.15, 1.75, 24);
+  const bigPadMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide, transparent: true, opacity: 0.78 });
   for (const [py, px] of [[-42.4,-30.7],[-42.4,30.7],[0,-35.8],[0,35.8],[42.4,-30.7],[42.4,30.7]]) {
-    const m = new THREE.Mesh(padGeo, padMat);
+    const m = new THREE.Mesh(bigPadGeo, bigPadMat);
     m.rotation.x = -Math.PI / 2; m.position.set(py, 0.08, px);
     scene.add(m);
+  }
+  const smPadGeo = new THREE.CircleGeometry(0.42, 12);
+  const smPadMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.35 });
+  for (const sy of [-28, -14, 0, 14, 28]) {
+    for (const sx of [-20, 0, 20]) {
+      if (sy === 0 && sx === 0) continue;
+      const sm = new THREE.Mesh(smPadGeo, smPadMat);
+      sm.rotation.x = -Math.PI / 2; sm.position.set(sy, 0.05, sx);
+      scene.add(sm);
+    }
   }
 
   // Ball + ground shadow + altitude drop-line
   const ballMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(1.5, 20, 20),
-    new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x22c55e, emissiveIntensity: 0.45, roughness: 0.25 })
+    new THREE.SphereGeometry(1.55, 28, 28),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x22c55e, emissiveIntensity: 0.38, roughness: 0.22, metalness: 0.1 })
   );
+  ballMesh.castShadow = true;
   scene.add(ballMesh);
   const ballShadow = new THREE.Mesh(
-    new THREE.RingGeometry(0.9, 1.5, 20),
-    new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
+    new THREE.CircleGeometry(1.45, 24),
+    new THREE.MeshBasicMaterial({ color: 0x04120d, transparent: true, opacity: 0.65 })
   );
-  ballShadow.rotation.x = -Math.PI / 2; ballShadow.position.y = 0.08;
+  ballShadow.rotation.x = -Math.PI / 2; ballShadow.position.y = 0.06;
   scene.add(ballShadow);
   const ballDropGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), new THREE.Vector3(0,1,0)]);
-  const ballDrop = new THREE.Line(ballDropGeo, new THREE.LineBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.5 }));
+  const ballDrop = new THREE.Line(ballDropGeo, new THREE.LineBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.55 }));
   scene.add(ballDrop);
 
   const carGroup = new THREE.Group();
   scene.add(carGroup);
   const carPool = {};
 
-  const orbit = { yaw: 0.0, pitch: 0.62, dist: 122, dragging: false, lx: 0, ly: 0 };
+  const orbit = { yaw: -0.45, pitch: 0.52, dist: 112, dragging: false, lx: 0, ly: 0 };
   container.addEventListener("mousedown", e => { orbit.dragging = true; orbit.lx = e.clientX; orbit.ly = e.clientY; });
   window.addEventListener("mouseup", () => { orbit.dragging = false; });
   window.addEventListener("mousemove", e => {
     if (!orbit.dragging || mmState.camMode !== "orbit") return;
     orbit.yaw -= (e.clientX - orbit.lx) * 0.008;
-    orbit.pitch = Math.max(0.15, Math.min(1.52, orbit.pitch + (e.clientY - orbit.ly) * 0.008));
+    orbit.pitch = Math.max(0.14, Math.min(1.52, orbit.pitch + (e.clientY - orbit.ly) * 0.008));
     orbit.lx = e.clientX; orbit.ly = e.clientY;
   });
   container.addEventListener("wheel", e => {
     if (mmState.camMode !== "orbit") return;
     e.preventDefault();
-    orbit.dist = Math.max(55, Math.min(200, orbit.dist + e.deltaY * 0.08));
+    orbit.dist = Math.max(45, Math.min(195, orbit.dist + e.deltaY * 0.08));
   }, { passive: false });
 
   function animate() {
     requestAnimationFrame(animate);
     if (mmState.camMode === "top") {
-      camera.position.set(0, 128, 0.01);
+      camera.position.set(0, 126, 0.01);
       camera.lookAt(0, 0, 0);
     } else if (mmState.camMode === "broadcast") {
       const bx = ballMesh.position.x * 0.35;
-      camera.position.set(bx, 48, 86);
+      camera.position.set(bx, 42, 78);
       camera.lookAt(ballMesh.position.x * 0.55, 4, ballMesh.position.z * 0.3);
     } else {
       camera.position.x = Math.sin(orbit.yaw) * Math.cos(orbit.pitch) * orbit.dist;
       camera.position.y = Math.sin(orbit.pitch) * orbit.dist;
       camera.position.z = Math.cos(orbit.yaw) * Math.cos(orbit.pitch) * orbit.dist;
-      camera.lookAt(0, 4, 0);
+      camera.lookAt(0, 3.5, 0);
     }
     renderer.render(scene, camera);
   }
@@ -1843,55 +1942,109 @@ function initReplay3D() {
   });
 }
 
+function createDetailedCarMesh(hex) {
+  const grp = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.25, roughness: 0.3, metalness: 0.35 });
+  const cabinMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.15, metalness: 0.8 });
+  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+
+  // Lower Octane-style chassis
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.78, 1.95), bodyMat);
+  chassis.position.y = 0.55; chassis.castShadow = true;
+  grp.add(chassis);
+
+  // Raised cabin / cockpit
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.65, 1.55), cabinMat);
+  cabin.position.set(-0.15, 1.18, 0); cabin.castShadow = true;
+  grp.add(cabin);
+
+  // 4 wheels
+  const wGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.35, 14);
+  wGeo.rotateX(Math.PI / 2);
+  for (const wx of [-1.05, 1.05]) {
+    for (const wz of [-1.02, 1.02]) {
+      const wh = new THREE.Mesh(wGeo, wheelMat);
+      wh.position.set(wx, 0.45, wz);
+      grp.add(wh);
+    }
+  }
+  return grp;
+}
+
 function drawMinimapFrame(idx) {
   if (!mmState.frames.length) return;
   if (!mmState.ctx3d) initReplay3D();
   const c3 = mmState.ctx3d;
   if (!c3) return;
 
-  const fr = mmState.frames[Math.min(Math.max(0, idx), mmState.frames.length - 1)];
-  // Backward-compatible: supports both 2D [t, bx, by, players] and 3D [t, bx, by, bz, players]
+  const clamped = Math.min(Math.max(0, idx), mmState.frames.length - 1);
+  const fr = mmState.frames[clamped];
+  const nextFr = mmState.frames[Math.min(mmState.frames.length - 1, clamped + 1)];
+  const alpha = mmState.playing ? 0.55 : 0.0;
+
   const is3d = fr.length >= 5 && Array.isArray(fr[4]);
-  const tSec = fr[0], bx = fr[1], by = fr[2], bz = is3d ? fr[3] : 93;
+  const tSec = fr[0];
+  let bx = fr[1], by = fr[2], bz = is3d ? fr[3] : 93;
   const players = is3d ? fr[4] : fr[3];
 
-  document.getElementById("mmClock").textContent = fmtClockSec(tSec);
-  document.getElementById("mmSlider").value = String(idx);
+  if (alpha > 0 && nextFr && nextFr.length >= 5 && Array.isArray(nextFr[4])) {
+    bx += (nextFr[1] - bx) * alpha;
+    by += (nextFr[2] - by) * alpha;
+    bz += (nextFr[3] - bz) * alpha;
+  }
 
-  // Map RL (x, y, z) -> Three.js (y/100, z/100, x/100)
-  const bX = by / 100, bY = Math.max(0.95, bz / 100), bZ = bx / 100;
+  document.getElementById("mmClock").textContent = fmtClockSec(tSec);
+  document.getElementById("mmSlider").value = String(clamped);
+
+  const bX = by / 100, bY = Math.max(1.55, bz / 100), bZ = bx / 100;
   c3.ballMesh.position.set(bX, bY, bZ);
-  c3.ballShadow.position.set(bX, 0.08, bZ);
-  c3.ballDrop.geometry.setFromPoints([new THREE.Vector3(bX, 0.08, bZ), new THREE.Vector3(bX, bY, bZ)]);
+  c3.ballShadow.position.set(bX, 0.06, bZ);
+  c3.ballDrop.geometry.setFromPoints([new THREE.Vector3(bX, 0.06, bZ), new THREE.Vector3(bX, bY, bZ)]);
 
   const seen = new Set();
   for (const pArr of players) {
     const p3d = pArr.length >= 6;
-    const nm = pArr[0], tm = pArr[1], px = pArr[2], py = pArr[3], pz = p3d ? pArr[4] : 17, bst = p3d ? pArr[5] : pArr[4];
+    const nm = pArr[0], tm = pArr[1];
+    let px = pArr[2], py = pArr[3], pz = p3d ? pArr[4] : 17;
     const key = `${tm}_${nm}`;
     seen.add(key);
+
+    if (alpha > 0 && nextFr && nextFr.length >= 5 && Array.isArray(nextFr[4])) {
+      const nMatch = nextFr[4].find(np => np[0] === nm && np[1] === tm);
+      if (nMatch && nMatch.length >= 6) {
+        px += (nMatch[2] - px) * alpha;
+        py += (nMatch[3] - py) * alpha;
+        pz += (nMatch[4] - pz) * alpha;
+      }
+    }
+
     let obj = c3.carPool[key];
     if (!obj) {
       const hex = tm === 0 ? "#38bdf8" : "#f97316";
-      const body = new THREE.Mesh(
-        new THREE.BoxGeometry(2.6, 1.3, 1.8),
-        new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.35, roughness: 0.35 })
-      );
+      const body = createDetailedCarMesh(hex);
       const drop = new THREE.Line(
         new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), new THREE.Vector3(0,1,0)]),
         new THREE.LineBasicMaterial({ color: hex, transparent: true, opacity: 0.45 })
       );
       const label = makeLabelSprite(displayName(nm), hex);
       c3.carGroup.add(body); c3.carGroup.add(drop); c3.carGroup.add(label);
-      obj = { body, drop, label };
+      obj = { body, drop, label, prevX: null, prevZ: null };
       c3.carPool[key] = obj;
     }
-    const cX = py / 100, cY = Math.max(0.7, pz / 100), cZ = px / 100;
+    const cX = py / 100, cY = Math.max(0.0, (pz - 17) / 100), cZ = px / 100;
+    if (obj.prevX !== null && obj.prevZ !== null) {
+      const dx = cX - obj.prevX, dz = cZ - obj.prevZ;
+      if (dx * dx + dz * dz > 0.0004) {
+        obj.body.rotation.y = -Math.atan2(dz, dx);
+      }
+    }
+    obj.prevX = cX; obj.prevZ = cZ;
+
     obj.body.position.set(cX, cY, cZ);
     obj.body.visible = true;
-    obj.drop.geometry.setFromPoints([new THREE.Vector3(cX, 0.08, cZ), new THREE.Vector3(cX, cY, cZ)]);
+    obj.drop.geometry.setFromPoints([new THREE.Vector3(cX, 0.06, cZ), new THREE.Vector3(cX, cY + 0.5, cZ)]);
     obj.drop.visible = true;
-    obj.label.position.set(cX, cY + 2.8, cZ);
+    obj.label.position.set(cX, cY + 3.2, cZ);
     obj.label.visible = true;
   }
   for (const [k, obj] of Object.entries(c3.carPool)) {
@@ -2005,6 +2158,53 @@ function renderPositioning(pList) {
     slider.value = "0";
     renderReplayTimestampChips();
     drawMinimapFrame(0);
+  }
+
+  // Ballchasing Team Stats Overview (Tug-of-War) + Possession & Pressure Pies
+  const ov = DATA.team_overview;
+  const tugBox = document.getElementById("bcTugBars");
+  if (ov && ov.team0 && ov.team1 && tugBox) {
+    document.getElementById("bcOvMeta").textContent = `${ov.arena || "Arena"} • ${ov.recorded_at || ""}`;
+    const t0 = ov.team0, t1 = ov.team1;
+    const rows = [
+      ["Possession %", `${t0.poss_pct}%`, `${t1.poss_pct}%`, t0.poss_pct, t1.poss_pct],
+      ["Pressure (Opp Half)", `${t0.pressure_pct}%`, `${t1.pressure_pct}%`, t0.pressure_pct, t1.pressure_pct],
+      ["Avg BPM", String(t0.bpm), String(t1.bpm), t0.bpm, t1.bpm],
+      ["Boost Stolen", String(t0.stolen), String(t1.stolen), t0.stolen, t1.stolen],
+      ["Big Pads", String(t0.big_pads), String(t1.big_pads), t0.big_pads, t1.big_pads],
+      ["Small Pads", String(t0.small_pads), String(t1.small_pads), t0.small_pads, t1.small_pads],
+      ["Avg Speed (KM/H)", String(t0.avg_speed), String(t1.avg_speed), t0.avg_speed, t1.avg_speed]
+    ];
+    tugBox.innerHTML = rows.map(([lbl, lTxt, rTxt, lVal, rVal]) => {
+      const sum = Math.max(0.01, (+lVal || 0) + (+rVal || 0));
+      const lPct = Math.max(12, Math.min(88, ((+lVal || 0) / sum) * 100));
+      const rPct = 100 - lPct;
+      return `
+        <div class="tug-row">
+          <div class="tug-left" style="width:${lPct.toFixed(1)}%">${lTxt}</div>
+          <span class="tug-center-lbl">${lbl}</span>
+          <div class="tug-right" style="width:${rPct.toFixed(1)}%">${rTxt}</div>
+          <div class="tug-midline"></div>
+        </div>
+      `;
+    }).join("");
+
+    drawChart("cBcPossPie", {
+      type: "pie",
+      data: {
+        labels: [`Team 0 (${t0.poss_pct}% • ${t0.poss_sec}s)`, `Team 1 (${t1.poss_pct}% • ${t1.poss_sec}s)`],
+        datasets: [{ data: [t0.poss_sec, t1.poss_sec], backgroundColor: ["#38bdf8", "#f97316"], borderColor: "#111827", borderWidth: 2 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { color: "#e2e8f0", font: { weight: "700" } } } } }
+    });
+    drawChart("cBcPressPie", {
+      type: "pie",
+      data: {
+        labels: [`Team 0 Opp-Half (${t0.pressure_pct}% • ${t0.opp_half_sec}s)`, `Team 1 Opp-Half (${t1.pressure_pct}% • ${t1.opp_half_sec}s)`],
+        datasets: [{ data: [t0.opp_half_sec, t1.opp_half_sec], backgroundColor: ["#38bdf8", "#f97316"], borderColor: "#111827", borderWidth: 2 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { color: "#e2e8f0", font: { weight: "700" } } } } }
+    });
   }
 }
 
