@@ -1765,18 +1765,76 @@ function renderTournaments(allTimeRows) {
   const tRows = (DATA.matches || []).filter(r =>
     (r.gamemode || "").toLowerCase().includes("tournament") || r.playlist_id === 22 || r.playlist_id === 34
   );
-  const tMatches = groupMatches(tRows).reverse(); // chronological
+  const rawMatches = groupMatches(tRows).reverse(); // chronological
 
-  // Group into distinct Tournament Runs (consecutive tournament games within 45 min in same mode)
-  const runs = [];
-  for (const m of tMatches) {
+  // 1. Deduplicate back-to-back duplicate saves of the exact same game (e.g. old MatchDestroyed double-saves within 90s)
+  const tMatches = [];
+  for (const m of rawMatches) {
     const tsMs = Date.parse((m.timestamp || "").replace(" ", "T")) || 0;
-    const prev = runs[runs.length - 1];
-    if (prev && prev.mode === m.gamemode && Math.abs(tsMs - prev.lastMs) <= 45 * 60 * 1000) {
-      prev.matches.push(m);
-      prev.lastMs = tsMs;
-    } else {
-      runs.push({ mode: m.gamemode, startTs: m.timestamp, date_str: m.date_str, lastMs: tsMs, matches: [m] });
+    const prev = tMatches[tMatches.length - 1];
+    if (
+      prev &&
+      prev.gamemode === m.gamemode &&
+      prev.arena === m.arena &&
+      prev.team_goals === m.team_goals &&
+      prev.opp_goals === m.opp_goals &&
+      Math.abs(tsMs - prev._tsMs) <= 90 * 1000
+    ) {
+      continue;
+    }
+    tMatches.push({ ...m, _tsMs: tsMs });
+  }
+
+  // 2. Simulate real Rocket League 32-team bracket:
+  //    R1 (Top 32): Bo1 | R2 (Top 16): Bo1 | R3 (QF): Bo1 | R4 (Semis): Bo3 | R5 (Finals): Bo3
+  //    A loss in Bo1 (or 2 losses in Bo3, or 2 wins in Finals, or >45 min gap) closes the current run.
+  const runs = [];
+  let cur = null;
+
+  function startRun(m) {
+    cur = {
+      mode: m.gamemode, startTs: m.timestamp, date_str: m.date_str, lastMs: m._tsMs,
+      matches: [], stageIdx: 0, seriesW: 0, seriesL: 0, finished: false, wonTitle: false
+    };
+    runs.push(cur);
+  }
+
+  for (const m of tMatches) {
+    const gap = cur ? Math.abs(m._tsMs - cur.lastMs) : Infinity;
+    if (!cur || cur.finished || cur.mode !== m.gamemode || gap > 45 * 60 * 1000) {
+      startRun(m);
+    }
+    cur.matches.push(m);
+    cur.lastMs = m._tsMs;
+    const isWin = m.result === "Win";
+
+    if (cur.stageIdx <= 2) {
+      // Bo1 rounds: 0=Top 32, 1=Top 16, 2=Quarterfinals
+      if (isWin) {
+        cur.stageIdx += 1; // Advance to next round (3 = Semifinals)
+        cur.seriesW = 0; cur.seriesL = 0;
+      } else {
+        cur.finished = true; // Eliminated in this Bo1 round
+      }
+    } else if (cur.stageIdx === 3) {
+      // Semifinals (Bo3)
+      if (isWin) cur.seriesW++; else cur.seriesL++;
+      if (cur.seriesW >= 2) {
+        cur.stageIdx = 4; // Advance to Finals
+        cur.seriesW = 0; cur.seriesL = 0;
+      } else if (cur.seriesL >= 2) {
+        cur.finished = true; // Eliminated in Semifinals
+      }
+    } else if (cur.stageIdx === 4) {
+      // Finals (Bo3)
+      if (isWin) cur.seriesW++; else cur.seriesL++;
+      if (cur.seriesW >= 2) {
+        cur.stageIdx = 5; // Won Finals Bo3 -> Champions!
+        cur.wonTitle = true;
+        cur.finished = true;
+      } else if (cur.seriesL >= 2) {
+        cur.finished = true; // 2nd Place (Finals)
+      }
     }
   }
 
@@ -1790,19 +1848,16 @@ function renderTournaments(allTimeRows) {
     totW += w; totL += l;
     const gf = run.matches.reduce((s,m) => s + m.team_goals, 0);
     const ga = run.matches.reduce((s,m) => s + m.opp_goals, 0);
-    let stage = "Top 32";
-    if (w >= 7) { stage = "Champions"; titles++; }
-    else if (w >= 5) stage = "Finals";
-    else if (w >= 3) stage = "Semifinals";
-    else if (w === 2) stage = "Quarterfinals";
-    else if (w === 1) stage = "Top 16";
+    const sIdx = Math.min(5, run.stageIdx);
+    const stage = stageOrder[sIdx];
+    if (run.wonTitle) titles++;
     dist[stage]++;
-    bestIdx = Math.max(bestIdx, stageOrder.indexOf(stage));
+    bestIdx = Math.max(bestIdx, sIdx);
     const names = [...new Set(run.matches.flatMap(m => m.players.map(p => p.player_name)))].filter(n => n !== "Other");
     return {
       date: `${prettyDate(run.date_str)} ${(run.startTs||"").slice(11,16)}`,
       mode: run.mode,
-      stage: stage === "Champions" ? "🏆 CHAMPIONS" : (stage === "Finals" ? "🥈 Finals" : stage),
+      stage: stage === "Champions" ? "🏆 CHAMPIONS" : (stage === "Finals" ? "🥈 Finals (2nd)" : stage),
       record: `${w}W - ${l}L`,
       gd: (gf - ga) > 0 ? `+${gf - ga}` : String(gf - ga),
       lineup: names.join(" + ") || "Squad"
